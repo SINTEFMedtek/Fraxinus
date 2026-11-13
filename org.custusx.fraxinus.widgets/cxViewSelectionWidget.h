@@ -39,6 +39,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxDefinitions.h"
 
 class QRadioButton;
+class QCheckBox;
 
 namespace cx {
 
@@ -56,6 +57,10 @@ public:
 	void displaySmallVB();
 	void displayLargeVB();
 	void updateDataOnEntry();
+	void setAirwayWallDetail(bool on);
+
+signals:
+	void airwayWallDetailToggled(bool on);
 
 private:
 	void airwayOpacityOn();
@@ -70,6 +75,7 @@ private:
 	QRadioButton* mLargeVBButton;
 	QRadioButton* mOpacityOnButton;
 	QRadioButton* mOpacityOffButton;
+	QCheckBox* mAirwayWallDetailCheckBox;
 	double mOpacityValue;
 	std::vector<DataPtr> mTubeViewObjects;
 	unsigned int mViewGroupNumber;

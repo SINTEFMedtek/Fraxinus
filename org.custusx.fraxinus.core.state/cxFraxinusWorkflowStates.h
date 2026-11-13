@@ -109,6 +109,8 @@ protected:
 	RouteGuidanceRepPtr mRouteGuidanceRep;
 	ViewWeakPtr mRouteGuidanceView;
 	ScopeExposureControllerPtr mScopeExposureController;
+	int mFlyThroughAirwaysViewGroupNumber = -1;
+	std::weak_ptr<Mesh> mFlyThroughAirways;
 
 
 	void setTransferfunction3D(QString transferfunction, ImagePtr image);
@@ -124,6 +126,9 @@ protected:
 	void cleanupVBWidget();
 	void showRouteGuidance(int flyThrough3DViewGroupNumber);
 	void hideRouteGuidance();
+	void showFlyThroughAirways(int flyThrough3DViewGroupNumber);
+	void hideFlyThroughAirways();
+	std::vector<DataPtr> getAirwayWallsForOpacity() const;
 	void startScopeExposure(int flyThrough3DViewGroupNumber);
 	void stopScopeExposure();
 	void setupPinPointWidget(std::vector<unsigned int> viewGroupNumbers);
@@ -136,6 +141,9 @@ protected:
 	virtual void addDataToView() = 0;
 
 protected slots:
+	void airwayWallDetailSettingChanged(QString key);
+	void setAirwayWallDetailEnabled(bool on);
+	void updateFlyThroughAirways();
 	virtual void setDefaultCameraStyle();
 	virtual void setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber);
 	virtual void setVBCutplanesCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber);

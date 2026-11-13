@@ -73,6 +73,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxImageAlgorithms.h"
 #include "cxRouteGuidanceRep.h"
 #include "cxScopeExposure.h"
+#include "cxFraxinusAirwayWalls.h"
 #include "cxView.h"
 #include <QGroupBox>
 #include <QTimer>
@@ -437,9 +438,7 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	std::vector<DataPtr> volumeViewObjects;
 	volumeViewObjects.push_back(ctImage_copied);
 	
-	std::vector<DataPtr> tubeViewObjects;
-	MeshPtr tubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
-	tubeViewObjects.push_back(tubes);
+	std::vector<DataPtr> tubeViewObjects = this->getAirwayWallsForOpacity();
 	
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
 	if (!VBWidget)
@@ -447,6 +446,13 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	
 	for(DataPtr object : tubeViewObjects)
 		VBWidget->addObjectToTubeView(object);
+
+	ViewSelectionWidget* viewSelectionWidget = VBWidget->getViewSelectionWidget();
+	if(viewSelectionWidget)
+	{
+		viewSelectionWidget->setAirwayWallDetail(FraxinusAirwayWalls::isDetailEnabled());
+		connect(viewSelectionWidget, &ViewSelectionWidget::airwayWallDetailToggled, this, &FraxinusWorkflowState::setAirwayWallDetailEnabled, Qt::UniqueConnection);
+	}
 	
 	std::vector<unsigned int> viewGroupNumbers;
 	viewGroupNumbers.push_back(flyThrough3DViewGroupNumber);
@@ -756,8 +762,74 @@ void FraxinusWorkflowState::cleanupVBWidget()
 	this->mUpdateFocus = false;
 	this->hideRouteGuidance();
 	this->stopScopeExposure();
+	this->hideFlyThroughAirways();
 	//this->getVBWidget()->releaseKeyboard();
 	//this->getVBWidget()->clearFocus();
+}
+
+/// Add the airway walls to the fly-through view: with cartilage rings if enabled and available. Swap when this changes.
+void FraxinusWorkflowState::showFlyThroughAirways(int flyThrough3DViewGroupNumber)
+{
+	mFlyThroughAirwaysViewGroupNumber = flyThrough3DViewGroupNumber;
+	mFlyThroughAirways.reset();
+	this->updateFlyThroughAirways();
+	connect(settings(), &Settings::valueChangedFor, this, &FraxinusWorkflowState::airwayWallDetailSettingChanged, Qt::UniqueConnection);
+	connect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways, Qt::UniqueConnection);
+}
+
+void FraxinusWorkflowState::hideFlyThroughAirways()
+{
+	disconnect(settings(), &Settings::valueChangedFor, this, &FraxinusWorkflowState::airwayWallDetailSettingChanged);
+	disconnect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways);
+	mFlyThroughAirwaysViewGroupNumber = -1;
+	mFlyThroughAirways.reset();
+}
+
+void FraxinusWorkflowState::setAirwayWallDetailEnabled(bool on)
+{
+	settings()->setValue(FraxinusAirwayWalls::detailSettingKey(), on);
+}
+
+void FraxinusWorkflowState::airwayWallDetailSettingChanged(QString key)
+{
+	if(key == FraxinusAirwayWalls::detailSettingKey())
+	{
+		this->updateFlyThroughAirways();
+	}
+}
+
+/// Show the airway walls that should be in the fly-through view, if they are not already shown
+void FraxinusWorkflowState::updateFlyThroughAirways()
+{
+	ViewGroupDataPtr viewGroup = viewService() ? viewService()->getGroup(mFlyThroughAirwaysViewGroupNumber) : ViewGroupDataPtr();
+	MeshPtr airwayWalls = FraxinusAirwayWalls::getFlyThroughAirwayWalls(mServices->patient());
+	if(viewGroup && airwayWalls && airwayWalls != mFlyThroughAirways.lock()) // A recreated mesh has the same uid
+	{
+		std::vector<DataPtr> allAirwayWalls = this->getAirwayWallsForOpacity();
+		for(DataPtr data : allAirwayWalls)
+		{
+			viewGroup->removeData(data->getUid());
+		}
+		viewGroup->addData(airwayWalls->getUid());
+		mFlyThroughAirways = airwayWalls;
+	}
+}
+
+/// The airway wall meshes that can be shown in the fly-through view
+std::vector<DataPtr> FraxinusWorkflowState::getAirwayWallsForOpacity() const
+{
+	std::vector<DataPtr> retval;
+	MeshPtr airwayWalls = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
+	MeshPtr detailedAirwayWalls = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_DETAILED);
+	if(airwayWalls)
+	{
+		retval.push_back(airwayWalls);
+	}
+	if(detailedAirwayWalls)
+	{
+		retval.push_back(detailedAirwayWalls);
+	}
+	return retval;
 }
 
 void FraxinusWorkflowState::showRouteGuidance(int flyThrough3DViewGroupNumber)
@@ -1485,7 +1557,6 @@ void VirtualBronchoscopyFlyThroughWorkflowState::addDataToView()
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_COPY);
 	if(!airways)
 		airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 		MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -1527,8 +1598,7 @@ void VirtualBronchoscopyFlyThroughWorkflowState::addDataToView()
 	this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 }
 
 bool VirtualBronchoscopyFlyThroughWorkflowState::canEnter() const
@@ -1600,7 +1670,6 @@ void VirtualBronchoscopyCutPlanesWorkflowState::addDataToView()
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_COPY);
 	if(!airways)
 		airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 	MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -1641,8 +1710,7 @@ void VirtualBronchoscopyCutPlanesWorkflowState::addDataToView()
 	
 	ViewGroupDataPtr viewGroup2_3D = viewService()->getGroup(mFlyThrough3DViewGroupNumber);
 	this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
 }
@@ -1721,7 +1789,6 @@ void VirtualBronchoscopyAnyplaneWorkflowState::addDataToView()
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_COPY);
 	if(!airways)
 		airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 	MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -1758,8 +1825,7 @@ void VirtualBronchoscopyAnyplaneWorkflowState::addDataToView()
 	//this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 	if(nodules)
 		viewGroup1_2D->addData(nodules->getUid());
 

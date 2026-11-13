@@ -41,6 +41,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxDataLocations.h"
 #include "cxAirwaysFromCenterline.h"
 #include "cxColorVariationFilter.h"
+#include "cxFraxinusAirwayWalls.h"
 #include "cxRegistrationTransform.h"
 #include "cxEnumConversion.h"
 #include "cxBinaryThinningImageFilter3DFilter.h"
@@ -965,6 +966,11 @@ void FraxinusSegmentations::postProcessAirwaysSlot()
 	airwayWallsCopy->get_rMd_History()->setRegistration(airwayWalls->get_rMd());
 	setMeshNameAndType(airwayWallsCopy, otAIRWAYS_ENHANCED_COPY);
 	mServices->patient()->insertData(airwayWallsCopy, true);
+
+	if(FraxinusAirwayWalls::isDetailEnabled())
+	{
+		FraxinusAirwayWalls::createDetailedAirwayWalls(mServices->patient(), airwayWalls, mBranchList);
+	}
 
 	//insert filtered centerline from airwaysFromCenterline
 	QString uidCenterline = CTimage->getUid() + airwaysFilterGetNameSuffixAirways() + airwaysFilterGetNameSuffixTubes() + airwaysFilterGetNameSuffixCenterline();

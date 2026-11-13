@@ -34,6 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory>
 #include <QButtonGroup>
 #include <QRadioButton>
+#include <QCheckBox>
 #include <QApplication>
 #include <QMainWindow>
 #include "cxVisServices.h"
@@ -67,11 +68,16 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	opacitySelectorGroup->addButton(mOpacityOnButton);
 	opacitySelectorGroup->addButton(mOpacityOffButton);
 
+	mAirwayWallDetailCheckBox = new QCheckBox(tr("Cartilage rings"));
+	mAirwayWallDetailCheckBox->setToolTip(tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
+	mAirwayWallDetailCheckBox->setChecked(true);
+
 	QGridLayout* gridLayout = new QGridLayout;
 	gridLayout->addWidget(mSmallVBButton,0,0);
 	gridLayout->addWidget(mLargeVBButton,1,0);
 	gridLayout->addWidget(mOpacityOnButton,0,1);
 	gridLayout->addWidget(mOpacityOffButton,1,1);
+	gridLayout->addWidget(mAirwayWallDetailCheckBox,2,0,1,2);
 
 	this->setLayout(gridLayout);
 
@@ -79,6 +85,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	connect(mLargeVBButton, &QRadioButton::clicked, this, &ViewSelectionWidget::displayLargeVB);
 	connect(mOpacityOnButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOn);
 	connect(mOpacityOffButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOff);
+	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, &ViewSelectionWidget::airwayWallDetailToggled);
 }
 
 ViewSelectionWidget::~ViewSelectionWidget()
@@ -117,6 +124,12 @@ void ViewSelectionWidget::updateDataOnEntry()
 	mSmallVBButton->setChecked(true);
 }
 
+
+void ViewSelectionWidget::setAirwayWallDetail(bool on)
+{
+	QSignalBlocker blocker(mAirwayWallDetailCheckBox);
+	mAirwayWallDetailCheckBox->setChecked(on);
+}
 
 void ViewSelectionWidget::displayDataObjects(std::vector<DataPtr> objects)
 {
