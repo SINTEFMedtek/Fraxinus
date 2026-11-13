@@ -97,6 +97,7 @@ protected:
 	PointMetricPtr	getEndoscopePoint() const;
 	DistanceMetricPtr getDistanceToTargetMetric() const;
 	void createRouteToTarget(bool makeRouteInformationFile);
+	void addRadiusToAirwayCenterlineIfMissing();
 	void setMeshOpacity(MeshPtr mesh, double opacity);
 
 	BranchListPtr mBranchList;
@@ -108,6 +109,7 @@ protected:
 	bool mUpdateFocus = false;
 	RouteGuidanceRepPtr mRouteGuidanceRep;
 	ViewWeakPtr mRouteGuidanceView;
+	int mRouteGuidanceViewGroupNumber = -1;
 	ScopeExposureControllerPtr mScopeExposureController;
 	int mFlyThroughAirwaysViewGroupNumber = -1;
 	std::weak_ptr<Mesh> mFlyThroughAirways;
@@ -141,6 +143,7 @@ protected:
 	virtual void addDataToView() = 0;
 
 protected slots:
+	void addRouteGuidanceToView();
 	void airwayWallDetailSettingChanged(QString key);
 	void setAirwayWallDetailEnabled(bool on);
 	void updateFlyThroughAirways();
