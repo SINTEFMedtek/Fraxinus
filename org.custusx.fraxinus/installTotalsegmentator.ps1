@@ -77,7 +77,8 @@ try {
     # weights downloader moved from `python -m totalsegmentator.download_weights`
     # to the totalseg_download_weights console script), which silently broke
     # this installer. Bump this deliberately, and re-check the download-weights
-    # invocation below, when updating.
+    # invocation below, when updating. Keep it the same as in CustusX's
+    # config/filter_scripts/cxCreateTotalSegmentatorVenv.sh, used on Linux.
     $TotalSegmentatorVersion = "2.18.0"
 
     # Pinned, but only on Python 3.10: TotalSegmentator depends on dipy (directly,
@@ -86,8 +87,8 @@ try {
     # compiler, Cython and meson). 1.11.0 is the newest release with a cp310
     # wheel. The environment marker makes pip skip this entirely on newer Pythons
     # (whichever one is on PATH), where 1.11.0 may have no wheel at all (e.g.
-    # cp314) while the unpinned newest dipy does. Same pin as installFraxinus.sh
-    # and CX's cxCreateVenv.sh, which only run on 22.04 (cp310) / 24.04 (cp312).
+    # cp314) while the unpinned newest dipy does. Same pin as CX's
+    # cxCreateTotalSegmentatorVenv.sh, which only runs on 22.04 (cp310) / 24.04 (cp312).
     Invoke-FraxinusStep -Description "Pinning dipy for Python 3.10" -Action {
         & $VenvPython -m pip install "dipy==1.11.0; python_version < '3.11'"
     }
