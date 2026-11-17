@@ -63,6 +63,7 @@ AirwayWallDetailParameters parametersFromSettings()
 	retval.membranousAngle = settingsValue("MembranousAngle", retval.membranousAngle);
 	retval.foldAmplitude = settingsValue("FoldAmplitude", retval.foldAmplitude);
 	retval.surfaceSmoothing = settingsValue("SurfaceSmoothing", retval.surfaceSmoothing);
+	retval.carinaSharpening = settingsValue("CarinaSharpening", retval.carinaSharpening);
 	retval.colorStrength = settingsValue("ColorStrength", retval.colorStrength);
 	retval.colorVariation = settingsValue("ColorVariation", retval.colorVariation);
 	retval.seed = static_cast<unsigned int>(settingsValue("Seed", retval.seed));
