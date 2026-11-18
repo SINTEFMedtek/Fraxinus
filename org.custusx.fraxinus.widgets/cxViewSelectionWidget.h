@@ -40,6 +40,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 class QRadioButton;
 class QCheckBox;
+class QGridLayout;
 
 namespace cx {
 
@@ -68,6 +69,7 @@ private:
 	void displayDataObjects(std::vector<DataPtr> objects);
 	void hideDataObjects(std::vector<DataPtr> objects);
 	void setAirwayOpacity(bool opacity);
+	void addVesselTuning(QGridLayout* layout, int row); // TEMPORARY
 
 	VisServicesPtr mServices;
 	QButtonGroup* mLayoutSelectorGroup;

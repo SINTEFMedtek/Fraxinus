@@ -42,6 +42,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxViewGroupData.h"
 #include "cxLogger.h"
 #include "cxMesh.h"
+#include <QDoubleSpinBox>
+#include <QLabel>
+#include "cxSettings.h"
+#include "cxAirwayMucosaShader.h"
 
 namespace cx {
 
@@ -78,6 +82,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	gridLayout->addWidget(mOpacityOnButton,0,1);
 	gridLayout->addWidget(mOpacityOffButton,1,1);
 	gridLayout->addWidget(mAirwayWallDetailCheckBox,2,0,1,2);
+	this->addVesselTuning(gridLayout, 3); // TEMPORARY
 
 	this->setLayout(gridLayout);
 
@@ -124,6 +129,41 @@ void ViewSelectionWidget::updateDataOnEntry()
 	mSmallVBButton->setChecked(true);
 }
 
+
+/** TEMPORARY: for finding the best vessel settings, to be removed. Changes apply at once and are stored in the settings. */
+void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
+{
+	AirwayMucosaShaderParameters current = AirwayMucosaShaderParameters::fromSettings();
+
+	QDoubleSpinBox* strength = new QDoubleSpinBox;
+	strength->setRange(0.0, 2.0);
+	strength->setSingleStep(0.1);
+	strength->setDecimals(2);
+	strength->setValue(current.vesselStrength);
+	strength->setToolTip(tr("Vessel strength: 0 no vessels, 1 as measured from video, 2 stronger"));
+
+	QDoubleSpinBox* tileSize = new QDoubleSpinBox;
+	tileSize->setRange(1.0, 40.0);
+	tileSize->setSingleStep(0.5);
+	tileSize->setDecimals(1);
+	tileSize->setSuffix(" mm");
+	tileSize->setValue(current.videoTexture.isEmpty() ? current.tileSize : current.videoTextureTileSize);
+	tileSize->setToolTip(tr("Vessel size: the vessel pattern repeats after this distance. Larger gives larger and fewer vessels"));
+
+	layout->addWidget(new QLabel(tr("Vessel strength")), row, 0);
+	layout->addWidget(strength, row, 1);
+	layout->addWidget(new QLabel(tr("Vessel size")), row + 1, 0);
+	layout->addWidget(tileSize, row + 1, 1);
+
+	connect(strength, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::vesselStrengthSettingKey(), value);
+	});
+	connect(tileSize, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::vesselTileSizeSettingKey(), value);
+	});
+}
 
 void ViewSelectionWidget::setAirwayWallDetail(bool on)
 {
