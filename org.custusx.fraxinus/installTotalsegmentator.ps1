@@ -104,7 +104,8 @@ try {
     # TotalSegmentator releases; the weights downloader is now the
     # totalseg_download_weights console script installed into the venv.
     $DownloadWeights = Join-Path $venvDir "Scripts\totalseg_download_weights.exe"
-    foreach ($task in @('total', 'lung_vessels', 'lung_nodules')) {
+    # total_fast: lung_vessels and lung_nodules crop with it, so it is needed offline too. Same tasks as installFraxinus.sh
+    foreach ($task in @('total', 'total_fast', 'lung_vessels', 'lung_nodules')) {
         Invoke-FraxinusStep -Description "Downloading TotalSegmentator weights ($task)" -Action {
             & $DownloadWeights -t $task
         }
