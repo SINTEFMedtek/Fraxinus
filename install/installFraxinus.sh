@@ -240,11 +240,22 @@ deactivate
 # CustusX, so the script filters and all installers use the same versions. A
 # venv that already has them is kept.
 TOTALSEG_SCRIPT="$HOME/Fraxinus/Fraxinus/config/filter_scripts/cxCreateTotalSegmentatorVenv.sh"
+# Exit code 3: installed, but some weights are missing. Repeated in the summary at the end
+TOTALSEG_ARGS=("$HOME/Fraxinus/virtualEnvironments/TotalSegmentator/venv" total total_fast lung_vessels lung_nodules)
+TOTALSEG_WARNING=""
+TOTALSEG_RESULT=0
 if [ ! -f "$TOTALSEG_SCRIPT" ]; then
-    echo "WARNING: $TOTALSEG_SCRIPT is missing. TotalSegmentator is not installed."
-elif ! bash "$TOTALSEG_SCRIPT" "$HOME/Fraxinus/virtualEnvironments/TotalSegmentator/venv" \
-        total total_fast lung_vessels lung_nodules; then
-    echo "WARNING: Could not install TotalSegmentator. Run this script again to retry."
+    TOTALSEG_WARNING="TotalSegmentator is not installed: $TOTALSEG_SCRIPT is missing."
+else
+    bash "$TOTALSEG_SCRIPT" "${TOTALSEG_ARGS[@]}" || TOTALSEG_RESULT=$?
+fi
+if [ "$TOTALSEG_RESULT" -eq 3 ]; then
+    TOTALSEG_WARNING="Some TotalSegmentator weights could not be downloaded (see the warnings above). The segmentation filters then need internet the first time they run. To download only them, with internet, run: bash $TOTALSEG_SCRIPT ${TOTALSEG_ARGS[*]}"
+elif [ "$TOTALSEG_RESULT" -ne 0 ]; then
+    TOTALSEG_WARNING="TotalSegmentator could not be installed, so its segmentation filters can't be used. Run this script again to retry."
+fi
+if [ -n "$TOTALSEG_WARNING" ]; then
+    echo "WARNING: $TOTALSEG_WARNING"
 fi
 
 # ---------------------------------------------------------------------------
@@ -322,3 +333,7 @@ echo ""
 echo "---------- Fraxinus installation complete ----------"
 echo "Launch Fraxinus from the desktop shortcut or run:"
 echo "  cd $HOME/Fraxinus/Fraxinus/bin && ./Fraxinus"
+if [ -n "$TOTALSEG_WARNING" ]; then
+    echo ""
+    echo "WARNING: $TOTALSEG_WARNING"
+fi
