@@ -2,10 +2,6 @@
 
 _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename this file to `release_notes_vYY.MM.md` before the first release candidate is tagged ([CustusX#75](https://gitlab.sintef.no/custusx/custusx/-/issues/75))._
 
-<!-- To check before the release:
-- The NDI tracking plugin is now open source and built by default. Check that tracking works in the open-source Fraxinus build on Ubuntu 24.04, and if so remove the CustusX#30 known issue from the next release notes, as this draft does.
--->
-
 ## New Features
 
 | Key | Summary | Release Note |
@@ -22,6 +18,7 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 
 | Key | Summary | Release Note |
 |---|---|---|
+| [CustusX#30](https://gitlab.sintef.no/custusx/custusx/-/issues/30) | Tracking on Ubuntu 24.04 | Tracking hardware (NDI) now works in the open-source Fraxinus build on Ubuntu 24.04. |
 | [CustusX#60](https://gitlab.sintef.no/custusx/custusx/-/issues/60) | Airway branch generations | Small spurs and loose fragments in the airway centerline no longer become extra branches and generations. Route to target, the virtual bronchoscopy, lung lobe marking and the bronchoscopy registration use the cleaned branch tree, so branch numbers and generations can differ from earlier versions for the same patient. |
 | [Fraxinus#52](https://gitlab.sintef.no/custusx/fraxinus/-/issues/52) | Crash after a profile change | Entering the virtual bronchoscopy after changing profile no longer crashes Fraxinus. |
 | [Fraxinus#50](https://gitlab.sintef.no/custusx/fraxinus/-/issues/50) | EBUS simulator without tracking | The EBUS simulator starts without a tracking system, and Fraxinus warns when no tracking system accepts the tool configuration. |
