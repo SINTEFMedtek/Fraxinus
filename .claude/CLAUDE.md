@@ -25,3 +25,7 @@ git remote set-url origin git@gitlab.sintef.no:custusx/Fraxinus.git
 git push origin <branch>
 git remote set-url origin https://gitlab.sintef.no/custusx/fraxinus.git
 ```
+
+## Release notes draft
+
+When a change is visible to users, add or update its row in `doc/release_notes/release_notes_next.md`, in the same branch as the change, also in FraxinusExcelsior's draft if it is affected. CustusX's `CLAUDE.md` ("Keep the release notes draft up to date") has the details.
