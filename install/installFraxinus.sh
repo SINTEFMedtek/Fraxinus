@@ -236,33 +236,27 @@ pip install --upgrade pip
 pip install "git+https://github.com/dbouget/raidionics-rads-lib.git@v1.2.0"
 deactivate
 
-echo "Creating TotalSegmentator virtual environment..."
-mkdir -p TotalSegmentator
-cd TotalSegmentator
-$PYTHON_CMD -m venv venv
-source venv/bin/activate
-pip install --upgrade pip
-# Pinned: TotalSegmentator depends on fury<2, which depends on dipy without a
-# version pin of its own. dipy dropped prebuilt wheels for cp310 as of 1.12.0
-# (source-only there), which forces a from-source build that needs Cython/meson
-# and Python dev headers -- headers deadsnakes no longer ships for focal at all,
-# so that build can't succeed on Ubuntu 20.04. Installing dipy first pins it to
-# 1.11.0, the newest release with prebuilt wheels for cp310 (22.04 native) and
-# cp312 (24.04 native), so the plain TotalSegmentator install below (no
-# --upgrade) leaves this already-satisfied version alone.
-pip install "dipy==1.11.0"
-# Pinned: TotalSegmentator has changed its CLI between releases (e.g. the
-# weights downloader moved from `python -m totalsegmentator.download_weights`
-# to the totalseg_download_weights console script), which silently broke the
-# Windows installer. Bump this deliberately, and re-check the
-# totalseg_download_weights invocation below, when updating.
-pip install "TotalSegmentator==2.18.0"
-totalseg_download_weights -t total
-totalseg_download_weights -t total_fast
-totalseg_download_weights -t lung_vessels
-totalseg_download_weights -t lung_nodules
-deactivate
-cd ..
+# TotalSegmentator, with the weights for the lung tasks. The script comes from
+# CustusX, so the script filters and all installers use the same versions. A
+# venv that already has them is kept.
+TOTALSEG_SCRIPT="$HOME/Fraxinus/Fraxinus/config/filter_scripts/cxCreateTotalSegmentatorVenv.sh"
+# Exit code 3: installed, but some weights are missing. Repeated in the summary at the end
+TOTALSEG_ARGS=("$HOME/Fraxinus/virtualEnvironments/TotalSegmentator/venv" total total_fast lung_vessels lung_nodules)
+TOTALSEG_WARNING=""
+TOTALSEG_RESULT=0
+if [ ! -f "$TOTALSEG_SCRIPT" ]; then
+    TOTALSEG_WARNING="TotalSegmentator is not installed: $TOTALSEG_SCRIPT is missing."
+else
+    bash "$TOTALSEG_SCRIPT" "${TOTALSEG_ARGS[@]}" || TOTALSEG_RESULT=$?
+fi
+if [ "$TOTALSEG_RESULT" -eq 3 ]; then
+    TOTALSEG_WARNING="Some TotalSegmentator weights could not be downloaded (see the warnings above). The segmentation filters then need internet the first time they run. To download only them, with internet, run: bash $TOTALSEG_SCRIPT ${TOTALSEG_ARGS[*]}"
+elif [ "$TOTALSEG_RESULT" -ne 0 ]; then
+    TOTALSEG_WARNING="TotalSegmentator could not be installed, so its segmentation filters can't be used. Run this script again to retry."
+fi
+if [ -n "$TOTALSEG_WARNING" ]; then
+    echo "WARNING: $TOTALSEG_WARNING"
+fi
 
 # ---------------------------------------------------------------------------
 # Add swap space for AI inference (if not already configured)
@@ -339,3 +333,7 @@ echo ""
 echo "---------- Fraxinus installation complete ----------"
 echo "Launch Fraxinus from the desktop shortcut or run:"
 echo "  cd $HOME/Fraxinus/Fraxinus/bin && ./Fraxinus"
+if [ -n "$TOTALSEG_WARNING" ]; then
+    echo ""
+    echo "WARNING: $TOTALSEG_WARNING"
+fi
