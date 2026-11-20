@@ -42,6 +42,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxViewGroupData.h"
 #include "cxLogger.h"
 #include "cxMesh.h"
+#include "cxPatientModelService.h"
 
 namespace cx {
 
@@ -151,9 +152,28 @@ void ViewSelectionWidget::hideDataObjects(std::vector<DataPtr> objects)
 	}
 }
 
+/// The opacity buttons apply to the object. Adding it again, or another object with the same uid, has no further effect.
 void ViewSelectionWidget::addObjectToTubeView(DataPtr object)
 {
-	mTubeViewObjects.push_back(object);
+	if(object && !mTubeViewUids.contains(object->getUid()))
+	{
+		mTubeViewUids.push_back(object->getUid());
+	}
+	if(object)
+	{
+		this->setOpacity(object->getUid()); // a mesh made after the opacity was set
+	}
+}
+
+void ViewSelectionWidget::setOpacity(QString uid)
+{
+	MeshPtr mesh = mServices->patient()->getData<Mesh>(uid);
+	if(mesh && mesh->getColor().alphaF() != mOpacityValue)
+	{
+		QColor color = mesh->getColor();
+		color.setAlphaF(mOpacityValue);
+		mesh->setColor(color);
+	}
 }
 
 double ViewSelectionWidget::getOpacity()
@@ -170,15 +190,9 @@ void ViewSelectionWidget::setAirwayOpacity(bool opacity)
 	else
 		mOpacityValue = opacityValueOff;
 
-	foreach(DataPtr object, mTubeViewObjects)
+	for(QString uid : mTubeViewUids)
 	{
-		MeshPtr mesh = std::dynamic_pointer_cast<Mesh>(object);
-		if(mesh)
-		{
-			QColor color = mesh->getColor();
-			color.setAlphaF(mOpacityValue);
-			mesh->setColor(color);
-		}
+		this->setOpacity(uid);
 	}
 }
 

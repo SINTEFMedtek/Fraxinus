@@ -439,14 +439,11 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	std::vector<DataPtr> volumeViewObjects;
 	volumeViewObjects.push_back(ctImage_copied);
 	
-	std::vector<DataPtr> tubeViewObjects = this->getAirwayWallsForOpacity();
-	
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
 	if (!VBWidget)
 		return;
 	
-	for(DataPtr object : tubeViewObjects)
-		VBWidget->addObjectToTubeView(object);
+	this->addAirwayWallsToOpacityControls();
 
 	ViewSelectionWidget* viewSelectionWidget = VBWidget->getViewSelectionWidget();
 	if(viewSelectionWidget)
@@ -832,6 +829,20 @@ void FraxinusWorkflowState::updateFlyThroughAirways()
 		}
 		viewGroup->addData(airwayWalls->getUid());
 		mFlyThroughAirways = airwayWalls;
+	}
+	this->addAirwayWallsToOpacityControls(); // also airway walls made after the view was set up
+}
+
+/// The opacity buttons of the VB widget apply to all airway walls that can be shown in the fly-through view
+void FraxinusWorkflowState::addAirwayWallsToOpacityControls()
+{
+	FraxinusVBWidget* VBWidget = this->getVBWidget();
+	for(DataPtr object : this->getAirwayWallsForOpacity())
+	{
+		if(VBWidget)
+		{
+			VBWidget->addObjectToTubeView(object);
+		}
 	}
 }
 
