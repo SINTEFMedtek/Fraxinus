@@ -191,6 +191,36 @@ void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
 	{
 		settings()->setValue(AirwayMucosaShaderParameters::vesselTileSizeSettingKey(), value);
 	});
+
+	// Scope light, read by CameraStyleForView in CustusX
+	QDoubleSpinBox* falloff = new QDoubleSpinBox;
+	falloff->setRange(3.0, 200.0);
+	falloff->setSingleStep(2.0);
+	falloff->setDecimals(0);
+	falloff->setSuffix(" mm");
+	falloff->setValue(settings()->value("View3D/scopeLightFalloff", 20.0).toDouble());
+	falloff->setToolTip(tr("Light falloff: the distance where the scope light has fallen to a third. Shorter makes distant branches darker"));
+
+	QDoubleSpinBox* ambient = new QDoubleSpinBox;
+	ambient->setRange(0.0, 0.3);
+	ambient->setSingleStep(0.01);
+	ambient->setDecimals(2);
+	ambient->setValue(settings()->value("View3D/scopeAmbient", 0.02).toDouble());
+	ambient->setToolTip(tr("Ambient light: the least light on all walls, also the distant ones. 0 lets them go black"));
+
+	layout->addWidget(new QLabel(tr("Light falloff")), row + 4, 0);
+	layout->addWidget(falloff, row + 4, 1);
+	layout->addWidget(new QLabel(tr("Ambient light")), row + 5, 0);
+	layout->addWidget(ambient, row + 5, 1);
+
+	connect(falloff, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue("View3D/scopeLightFalloff", value);
+	});
+	connect(ambient, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue("View3D/scopeAmbient", value);
+	});
 }
 
 void ViewSelectionWidget::setAirwayWallDetail(bool on)
