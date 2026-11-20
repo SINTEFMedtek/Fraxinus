@@ -39,6 +39,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxDefinitions.h"
 
 class QRadioButton;
+class QCheckBox;
+class QGridLayout;
 
 namespace cx {
 
@@ -56,6 +58,10 @@ public:
 	void displaySmallVB();
 	void displayLargeVB();
 	void updateDataOnEntry();
+	void setAirwayWallDetail(bool on);
+
+signals:
+	void airwayWallDetailToggled(bool on);
 
 private:
 	void airwayOpacityOn();
@@ -63,6 +69,7 @@ private:
 	void displayDataObjects(std::vector<DataPtr> objects);
 	void hideDataObjects(std::vector<DataPtr> objects);
 	void setAirwayOpacity(bool opacity);
+	void addVesselTuning(QGridLayout* layout, int row); // TEMPORARY
 
 	VisServicesPtr mServices;
 	QButtonGroup* mLayoutSelectorGroup;
@@ -70,8 +77,10 @@ private:
 	QRadioButton* mLargeVBButton;
 	QRadioButton* mOpacityOnButton;
 	QRadioButton* mOpacityOffButton;
+	QCheckBox* mAirwayWallDetailCheckBox;
 	double mOpacityValue;
-	std::vector<DataPtr> mTubeViewObjects;
+	QStringList mTubeViewUids; ///< looked up when used, as meshes made later can replace them with the same uid
+	void setOpacity(QString uid);
 	unsigned int mViewGroupNumber;
 
 };

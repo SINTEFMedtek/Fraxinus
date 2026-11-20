@@ -38,6 +38,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <QObject>
 #include <memory>
 #include "cxWorkflowStateMachine.h"
+#include "cxFraxinusAirwayWalls.h"
 
 namespace cx
 {
@@ -109,6 +110,7 @@ private:
 
 	WorkflowState* mVirtualBronchoscopyAnyplaneWorkflowState;
 	WorkflowState* mProcedurePlanningWorkflowState;
+	DetailedAirwayWallsBuilderPtr mDetailedAirwayWallsBuilder;
 
 };
 

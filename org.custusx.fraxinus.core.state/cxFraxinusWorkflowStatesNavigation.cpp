@@ -235,6 +235,19 @@ QIcon NavigationWorkflowState::getIcon() const
 	return QIcon(":/icons/icons/navigation.svg");
 }
 
+/// The opacity buttons of the navigation widget apply to all airway walls that can be shown in the fly-through view
+void NavigationWorkflowState::addAirwayWallsToOpacityControls()
+{
+	FraxinusNavigationWidget* fraxinusNavigationWidget = this->getFraxinusNavigationWidget();
+	for(DataPtr object : this->getAirwayWallsForOpacity())
+	{
+		if(fraxinusNavigationWidget)
+		{
+			fraxinusNavigationWidget->addObjectToTubeView(object);
+		}
+	}
+}
+
 FraxinusNavigationWidget* NavigationWorkflowState::getFraxinusNavigationWidget()
 {
 	QMainWindow* mainWindow = this->getMainWindow();
@@ -297,12 +310,7 @@ void NavigationWorkflowState::setupFraxinusNavigationWidget(int flyThrough3DView
 		std::vector<DataPtr> volumeViewObjects;
 		volumeViewObjects.push_back(ctImage_copied);
 
-		std::vector<DataPtr> tubeViewObjects;
-		MeshPtr tubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
-		tubeViewObjects.push_back(tubes);
-
-		for(DataPtr object : tubeViewObjects)
-			fraxinusNavigationWidget->addObjectToTubeView(object);
+		this->addAirwayWallsToOpacityControls();
 
 		fraxinusNavigationWidget->setViewGroupNumber(flyThrough3DViewGroupNumber);
 	}
@@ -327,7 +335,6 @@ void NavigationWorkflowState::addDataToView()
 	MeshPtr routeToTarget = this->getRouteToTarget();
 	MeshPtr extendedRouteToTarget = this->getExtendedRouteToTarget();
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 	MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -366,8 +373,7 @@ void NavigationWorkflowState::addDataToView()
 	//this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 	if(extendedRouteToTarget)
 		viewGroup2_3D->addData(extendedRouteToTarget->getUid());
 	if(routeToTarget)
@@ -379,6 +385,7 @@ void NavigationWorkflowState::addDataToView()
 void NavigationWorkflowState::onExit(QEvent * event)
 {
 	this->stopScopeExposure();
+	this->hideFlyThroughAirways();
 	WorkflowState::onExit(event);
 }
 

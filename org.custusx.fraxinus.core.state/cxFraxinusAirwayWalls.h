@@ -1,0 +1,98 @@
+/*=========================================================================
+This file is part of CustusX, an Image Guided Therapy Application.
+
+Copyright (c) SINTEF Department of Medical Technology.
+All rights reserved.
+
+CustusX is released under a BSD 3-Clause license.
+
+See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt) for details.
+=========================================================================*/
+
+#ifndef CXFRAXINUSAIRWAYWALLS_H
+#define CXFRAXINUSAIRWAYWALLS_H
+
+#include "org_custusx_fraxinus_core_state_Export.h"
+#include <QString>
+#include <QObject>
+#include <QFutureWatcher>
+#include <QElapsedTimer>
+#include <atomic>
+#include <memory>
+#include <vtkSmartPointer.h>
+#include <vtkPolyData.h>
+#include "cxForwardDeclarations.h"
+#include "cxTransform3D.h"
+#include "cxAirwayWallDetail.h"
+
+namespace cx
+{
+typedef std::shared_ptr<class BranchList> BranchListPtr;
+
+/**
+ * The airway wall meshes used in the virtual bronchoscopy fly-through view:
+ * the colored airway walls, and a copy with cartilage rings and membranous wall (detailed).
+ */
+class org_custusx_fraxinus_core_state_EXPORT FraxinusAirwayWalls
+{
+public:
+	static QString detailSettingKey();
+	static QString debugColoringSettingKey();
+	static bool isDetailEnabled();
+	static MeshPtr insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData);
+	static MeshPtr getFlyThroughAirwayWalls(PatientModelServicePtr patient);
+};
+
+/**
+ * Creates the airway walls with cartilage rings in a background thread when they are missing or outdated:
+ * after the airways are processed, for patients processed before they existed, and when they are enabled.
+ * The fly-through view swaps to them when they are inserted.
+ */
+class org_custusx_fraxinus_core_state_EXPORT DetailedAirwayWallsBuilder : public QObject
+{
+	Q_OBJECT
+public:
+	DetailedAirwayWallsBuilder(PatientModelServicePtr patient, SessionStorageServicePtr session);
+	virtual ~DetailedAirwayWallsBuilder();
+
+	/// The patient data a build is made from, to see if they changed while building
+	struct Inputs
+	{
+		int sessionNumber = -1;
+		std::weak_ptr<Mesh> airwayWalls;
+		std::weak_ptr<Mesh> centerline;
+		std::weak_ptr<Image> airwaysVolume;
+		bool isSameAs(const Inputs& other) const;
+	};
+	struct Result
+	{
+		vtkPolyDataPtr polyData;
+		QString error;
+	};
+
+private slots:
+	void sessionChanged();
+	void settingChanged(QString key);
+	void buildFinished();
+	void startIfMissing();
+
+private:
+	bool isMissingOrOutdated() const;
+	Inputs currentInputs() const;
+	static Result buildDetailedPolyData(vtkPolyDataPtr airwayWalls_d, Transform3D rMd, vtkPolyDataPtr centerline_r, vtkImageDataPtr airwaysVolume, Transform3D volume_rMd,
+										AirwayWallDetailParameters parameters, std::shared_ptr<std::atomic<bool> > cancel);
+
+	PatientModelServicePtr mPatient;
+	SessionStorageServicePtr mSession;
+	QFutureWatcher<Result> mWatcher;
+	QElapsedTimer mTimer;
+	int mSessionNumber = 0;
+	Inputs mStarted;
+	Inputs mFailed; ///< not tried again for the same patient data
+	std::shared_ptr<std::atomic<bool> > mCancel;
+};
+typedef std::shared_ptr<DetailedAirwayWallsBuilder> DetailedAirwayWallsBuilderPtr;
+
+} // namespace cx
+
+#endif // CXFRAXINUSAIRWAYWALLS_H

@@ -966,6 +966,13 @@ void FraxinusSegmentations::postProcessAirwaysSlot()
 	setMeshNameAndType(airwayWallsCopy, otAIRWAYS_ENHANCED_COPY);
 	mServices->patient()->insertData(airwayWallsCopy, true);
 
+	// The airway walls with cartilage rings are made from the new airway walls in the background, by DetailedAirwayWallsBuilder
+	MeshPtr oldDetailedAirwayWalls = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_DETAILED);
+	if(oldDetailedAirwayWalls)
+	{
+		mServices->patient()->removeData(oldDetailedAirwayWalls->getUid());
+	}
+
 	//insert filtered centerline from airwaysFromCenterline
 	QString uidCenterline = CTimage->getUid() + airwaysFilterGetNameSuffixAirways() + airwaysFilterGetNameSuffixTubes() + airwaysFilterGetNameSuffixCenterline();
 	QString nameCenterline = CTimage->getName() + airwaysFilterGetNameSuffixAirways() + airwaysFilterGetNameSuffixTubes() + airwaysFilterGetNameSuffixCenterline();

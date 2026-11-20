@@ -34,6 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory>
 #include <QButtonGroup>
 #include <QRadioButton>
+#include <QCheckBox>
 #include <QApplication>
 #include <QMainWindow>
 #include "cxVisServices.h"
@@ -41,6 +42,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxViewGroupData.h"
 #include "cxLogger.h"
 #include "cxMesh.h"
+#include "cxPatientModelService.h"
+#include <QDoubleSpinBox>
+#include <QLabel>
+#include "cxSettings.h"
+#include "cxAirwayMucosaShader.h"
 
 namespace cx {
 
@@ -67,11 +73,17 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	opacitySelectorGroup->addButton(mOpacityOnButton);
 	opacitySelectorGroup->addButton(mOpacityOffButton);
 
+	mAirwayWallDetailCheckBox = new QCheckBox(tr("Cartilage rings"));
+	mAirwayWallDetailCheckBox->setToolTip(tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
+	mAirwayWallDetailCheckBox->setChecked(true);
+
 	QGridLayout* gridLayout = new QGridLayout;
 	gridLayout->addWidget(mSmallVBButton,0,0);
 	gridLayout->addWidget(mLargeVBButton,1,0);
 	gridLayout->addWidget(mOpacityOnButton,0,1);
 	gridLayout->addWidget(mOpacityOffButton,1,1);
+	gridLayout->addWidget(mAirwayWallDetailCheckBox,2,0,1,2);
+	this->addVesselTuning(gridLayout, 3); // TEMPORARY
 
 	this->setLayout(gridLayout);
 
@@ -79,6 +91,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	connect(mLargeVBButton, &QRadioButton::clicked, this, &ViewSelectionWidget::displayLargeVB);
 	connect(mOpacityOnButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOn);
 	connect(mOpacityOffButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOff);
+	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, &ViewSelectionWidget::airwayWallDetailToggled);
 }
 
 ViewSelectionWidget::~ViewSelectionWidget()
@@ -118,6 +131,74 @@ void ViewSelectionWidget::updateDataOnEntry()
 }
 
 
+/** TEMPORARY: for finding the best vessel and mucosa settings, to be removed. Changes apply at once and are stored in the settings. */
+void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
+{
+	AirwayMucosaShaderParameters current = AirwayMucosaShaderParameters::fromSettings();
+
+	QDoubleSpinBox* strength = new QDoubleSpinBox;
+	strength->setRange(0.0, 2.0);
+	strength->setSingleStep(0.1);
+	strength->setDecimals(2);
+	strength->setValue(current.vesselStrength);
+	strength->setToolTip(tr("Vessel strength: 0 no vessels, 1 as measured from video, 2 stronger"));
+
+	QDoubleSpinBox* tileSize = new QDoubleSpinBox;
+	tileSize->setRange(1.0, 40.0);
+	tileSize->setSingleStep(0.5);
+	tileSize->setDecimals(1);
+	tileSize->setSuffix(" mm");
+	tileSize->setValue(current.videoTexture.isEmpty() ? current.tileSize : current.videoTextureTileSize);
+	tileSize->setToolTip(tr("Vessel size: the vessel pattern repeats after this distance. Larger gives larger and fewer vessels"));
+
+	layout->addWidget(new QLabel(tr("Vessel strength")), row, 0);
+	layout->addWidget(strength, row, 1);
+	layout->addWidget(new QLabel(tr("Vessel size")), row + 1, 0);
+	layout->addWidget(tileSize, row + 1, 1);
+
+	QDoubleSpinBox* relief = new QDoubleSpinBox;
+	relief->setRange(0.0, 3.0);
+	relief->setSingleStep(0.05);
+	relief->setDecimals(2);
+	relief->setValue(current.bumpStrength);
+	relief->setToolTip(tr("Fine relief of the mucosa: 0 smooth"));
+
+	QDoubleSpinBox* wetness = new QDoubleSpinBox;
+	wetness->setRange(0.0, 2.0);
+	wetness->setSingleStep(0.1);
+	wetness->setDecimals(2);
+	wetness->setValue(current.wetness);
+	wetness->setToolTip(tr("Wetness: sharper and stronger highlights. 0 dry"));
+
+	layout->addWidget(new QLabel(tr("Mucosa relief")), row + 2, 0);
+	layout->addWidget(relief, row + 2, 1);
+	layout->addWidget(new QLabel(tr("Wetness")), row + 3, 0);
+	layout->addWidget(wetness, row + 3, 1);
+
+	connect(relief, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::bumpStrengthSettingKey(), value);
+	});
+	connect(wetness, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::wetnessSettingKey(), value);
+	});
+	connect(strength, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::vesselStrengthSettingKey(), value);
+	});
+	connect(tileSize, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::vesselTileSizeSettingKey(), value);
+	});
+}
+
+void ViewSelectionWidget::setAirwayWallDetail(bool on)
+{
+	QSignalBlocker blocker(mAirwayWallDetailCheckBox);
+	mAirwayWallDetailCheckBox->setChecked(on);
+}
+
 void ViewSelectionWidget::displayDataObjects(std::vector<DataPtr> objects)
 {
 	foreach(DataPtr object, objects)
@@ -138,9 +219,28 @@ void ViewSelectionWidget::hideDataObjects(std::vector<DataPtr> objects)
 	}
 }
 
+/// The opacity buttons apply to the object. Adding it again, or another object with the same uid, has no further effect.
 void ViewSelectionWidget::addObjectToTubeView(DataPtr object)
 {
-	mTubeViewObjects.push_back(object);
+	if(object && !mTubeViewUids.contains(object->getUid()))
+	{
+		mTubeViewUids.push_back(object->getUid());
+	}
+	if(object)
+	{
+		this->setOpacity(object->getUid()); // a mesh made after the opacity was set
+	}
+}
+
+void ViewSelectionWidget::setOpacity(QString uid)
+{
+	MeshPtr mesh = mServices->patient()->getData<Mesh>(uid);
+	if(mesh && mesh->getColor().alphaF() != mOpacityValue)
+	{
+		QColor color = mesh->getColor();
+		color.setAlphaF(mOpacityValue);
+		mesh->setColor(color);
+	}
 }
 
 double ViewSelectionWidget::getOpacity()
@@ -157,15 +257,9 @@ void ViewSelectionWidget::setAirwayOpacity(bool opacity)
 	else
 		mOpacityValue = opacityValueOff;
 
-	foreach(DataPtr object, mTubeViewObjects)
+	for(QString uid : mTubeViewUids)
 	{
-		MeshPtr mesh = std::dynamic_pointer_cast<Mesh>(object);
-		if(mesh)
-		{
-			QColor color = mesh->getColor();
-			color.setAlphaF(mOpacityValue);
-			mesh->setColor(color);
-		}
+		this->setOpacity(uid);
 	}
 }
 
