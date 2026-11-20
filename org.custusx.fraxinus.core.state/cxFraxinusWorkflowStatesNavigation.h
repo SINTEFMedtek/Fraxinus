@@ -109,6 +109,9 @@ public:
 	void onExit(QEvent *event);
 	virtual bool canEnter() const;
 
+protected:
+	virtual void addAirwayWallsToOpacityControls() override;
+
 private:
 	virtual void addDataToView();
 	void setNavigationCameraStyle();

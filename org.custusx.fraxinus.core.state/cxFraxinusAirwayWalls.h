@@ -17,6 +17,8 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include <QObject>
 #include <QFutureWatcher>
 #include <QElapsedTimer>
+#include <atomic>
+#include <memory>
 #include <vtkSmartPointer.h>
 #include <vtkPolyData.h>
 #include "cxForwardDeclarations.h"
@@ -37,14 +39,14 @@ public:
 	static QString detailSettingKey();
 	static QString debugColoringSettingKey();
 	static bool isDetailEnabled();
-	static MeshPtr createDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, BranchListPtr branches);
 	static MeshPtr insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData);
 	static MeshPtr getFlyThroughAirwayWalls(PatientModelServicePtr patient);
 };
 
 /**
- * Creates the airway walls with cartilage rings in a background thread for patients processed before they existed,
- * after a patient is loaded or when they are enabled. The fly-through view swaps to them when they are inserted.
+ * Creates the airway walls with cartilage rings in a background thread when they are missing or outdated:
+ * after the airways are processed, for patients processed before they existed, and when they are enabled.
+ * The fly-through view swaps to them when they are inserted.
  */
 class org_custusx_fraxinus_core_state_EXPORT DetailedAirwayWallsBuilder : public QObject
 {
@@ -53,23 +55,41 @@ public:
 	DetailedAirwayWallsBuilder(PatientModelServicePtr patient, SessionStorageServicePtr session);
 	virtual ~DetailedAirwayWallsBuilder();
 
+	/// The patient data a build is made from, to see if they changed while building
+	struct Inputs
+	{
+		int sessionNumber = -1;
+		std::weak_ptr<Mesh> airwayWalls;
+		std::weak_ptr<Mesh> centerline;
+		std::weak_ptr<Image> airwaysVolume;
+		bool isSameAs(const Inputs& other) const;
+	};
+	struct Result
+	{
+		vtkPolyDataPtr polyData;
+		QString error;
+	};
+
 private slots:
 	void sessionChanged();
 	void settingChanged(QString key);
 	void buildFinished();
+	void startIfMissing();
 
 private:
-	void startIfMissing();
 	bool isMissingOrOutdated() const;
-	static vtkPolyDataPtr buildDetailedPolyData(vtkPolyDataPtr airwayWalls_d, Transform3D rMd, MeshPtr centerline, ImagePtr airwaysVolume, AirwayWallDetailParameters parameters);
+	Inputs currentInputs() const;
+	static Result buildDetailedPolyData(vtkPolyDataPtr airwayWalls_d, Transform3D rMd, vtkPolyDataPtr centerline_r, vtkImageDataPtr airwaysVolume, Transform3D volume_rMd,
+										AirwayWallDetailParameters parameters, std::shared_ptr<std::atomic<bool> > cancel);
 
 	PatientModelServicePtr mPatient;
 	SessionStorageServicePtr mSession;
-	QFutureWatcher<vtkPolyDataPtr> mWatcher;
+	QFutureWatcher<Result> mWatcher;
 	QElapsedTimer mTimer;
-	QString mAirwayWallsUid;
 	int mSessionNumber = 0;
-	int mStartedSessionNumber = -1;
+	Inputs mStarted;
+	Inputs mFailed; ///< not tried again for the same patient data
+	std::shared_ptr<std::atomic<bool> > mCancel;
 };
 typedef std::shared_ptr<DetailedAirwayWallsBuilder> DetailedAirwayWallsBuilderPtr;
 

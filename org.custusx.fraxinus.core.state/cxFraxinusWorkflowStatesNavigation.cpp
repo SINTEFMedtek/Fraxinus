@@ -235,6 +235,19 @@ QIcon NavigationWorkflowState::getIcon() const
 	return QIcon(":/icons/icons/navigation.svg");
 }
 
+/// The opacity buttons of the navigation widget apply to all airway walls that can be shown in the fly-through view
+void NavigationWorkflowState::addAirwayWallsToOpacityControls()
+{
+	FraxinusNavigationWidget* fraxinusNavigationWidget = this->getFraxinusNavigationWidget();
+	for(DataPtr object : this->getAirwayWallsForOpacity())
+	{
+		if(fraxinusNavigationWidget)
+		{
+			fraxinusNavigationWidget->addObjectToTubeView(object);
+		}
+	}
+}
+
 FraxinusNavigationWidget* NavigationWorkflowState::getFraxinusNavigationWidget()
 {
 	QMainWindow* mainWindow = this->getMainWindow();
@@ -297,10 +310,7 @@ void NavigationWorkflowState::setupFraxinusNavigationWidget(int flyThrough3DView
 		std::vector<DataPtr> volumeViewObjects;
 		volumeViewObjects.push_back(ctImage_copied);
 
-		std::vector<DataPtr> tubeViewObjects = this->getAirwayWallsForOpacity();
-
-		for(DataPtr object : tubeViewObjects)
-			fraxinusNavigationWidget->addObjectToTubeView(object);
+		this->addAirwayWallsToOpacityControls();
 
 		fraxinusNavigationWidget->setViewGroupNumber(flyThrough3DViewGroupNumber);
 	}

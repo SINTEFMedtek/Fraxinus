@@ -131,6 +131,7 @@ protected:
 	void showFlyThroughAirways(int flyThrough3DViewGroupNumber);
 	void hideFlyThroughAirways();
 	std::vector<DataPtr> getAirwayWallsForOpacity() const;
+	virtual void addAirwayWallsToOpacityControls();
 	void startScopeExposure(int flyThrough3DViewGroupNumber);
 	void stopScopeExposure();
 	void setupPinPointWidget(std::vector<unsigned int> viewGroupNumbers);
