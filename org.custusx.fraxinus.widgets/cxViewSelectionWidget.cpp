@@ -130,7 +130,7 @@ void ViewSelectionWidget::updateDataOnEntry()
 }
 
 
-/** TEMPORARY: for finding the best vessel settings, to be removed. Changes apply at once and are stored in the settings. */
+/** TEMPORARY: for finding the best vessel and mucosa settings, to be removed. Changes apply at once and are stored in the settings. */
 void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
 {
 	AirwayMucosaShaderParameters current = AirwayMucosaShaderParameters::fromSettings();
@@ -155,6 +155,33 @@ void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
 	layout->addWidget(new QLabel(tr("Vessel size")), row + 1, 0);
 	layout->addWidget(tileSize, row + 1, 1);
 
+	QDoubleSpinBox* relief = new QDoubleSpinBox;
+	relief->setRange(0.0, 3.0);
+	relief->setSingleStep(0.05);
+	relief->setDecimals(2);
+	relief->setValue(current.bumpStrength);
+	relief->setToolTip(tr("Fine relief of the mucosa: 0 smooth"));
+
+	QDoubleSpinBox* wetness = new QDoubleSpinBox;
+	wetness->setRange(0.0, 2.0);
+	wetness->setSingleStep(0.1);
+	wetness->setDecimals(2);
+	wetness->setValue(current.wetness);
+	wetness->setToolTip(tr("Wetness: sharper and stronger highlights. 0 dry"));
+
+	layout->addWidget(new QLabel(tr("Mucosa relief")), row + 2, 0);
+	layout->addWidget(relief, row + 2, 1);
+	layout->addWidget(new QLabel(tr("Wetness")), row + 3, 0);
+	layout->addWidget(wetness, row + 3, 1);
+
+	connect(relief, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::bumpStrengthSettingKey(), value);
+	});
+	connect(wetness, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::wetnessSettingKey(), value);
+	});
 	connect(strength, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
 	{
 		settings()->setValue(AirwayMucosaShaderParameters::vesselStrengthSettingKey(), value);
