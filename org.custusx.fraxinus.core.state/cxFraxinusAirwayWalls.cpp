@@ -123,7 +123,7 @@ DetailedAirwayWallsBuilder::DetailedAirwayWallsBuilder(PatientModelServicePtr pa
 	mSession(session),
 	mCancel(new std::atomic<bool>(false))
 {
-	connect(mSession.get(), &SessionStorageService::sessionChanged, this, &DetailedAirwayWallsBuilder::sessionChanged);
+	connect(mSession.get(), &SessionStorageService::sessionChanged, this, &DetailedAirwayWallsBuilder::startIfMissing);
 	connect(mPatient.get(), &PatientModelService::dataAddedOrRemoved, this, &DetailedAirwayWallsBuilder::startIfMissing);
 	connect(settings(), &Settings::valueChangedFor, this, &DetailedAirwayWallsBuilder::settingChanged);
 	connect(&mWatcher, &QFutureWatcher<Result>::finished, this, &DetailedAirwayWallsBuilder::buildFinished);
@@ -134,12 +134,6 @@ DetailedAirwayWallsBuilder::~DetailedAirwayWallsBuilder()
 {
 	*mCancel = true;
 	mWatcher.waitForFinished();
-}
-
-void DetailedAirwayWallsBuilder::sessionChanged()
-{
-	++mSessionNumber;
-	this->startIfMissing();
 }
 
 void DetailedAirwayWallsBuilder::settingChanged(QString key)
@@ -159,14 +153,13 @@ bool DetailedAirwayWallsBuilder::isMissingOrOutdated() const
 
 bool DetailedAirwayWallsBuilder::Inputs::isSameAs(const Inputs& other) const
 {
-	return sessionNumber == other.sessionNumber && airwayWalls.lock() == other.airwayWalls.lock() && centerline.lock() == other.centerline.lock()
-			&& airwaysVolume.lock() == other.airwaysVolume.lock();
+	MeshPtr walls = airwayWalls.lock();
+	return walls && walls == other.airwayWalls.lock() && centerline.lock() == other.centerline.lock() && airwaysVolume.lock() == other.airwaysVolume.lock();
 }
 
 DetailedAirwayWallsBuilder::Inputs DetailedAirwayWallsBuilder::currentInputs() const
 {
 	Inputs retval;
-	retval.sessionNumber = mSessionNumber;
 	retval.airwayWalls = mPatient->getData<Mesh>(otAIRWAYS_ENHANCED);
 	retval.centerline = mPatient->getData<Mesh>(otCENTERLINES);
 	retval.airwaysVolume = mPatient->getData<Image>(otAIRWAYS);
@@ -179,10 +172,10 @@ void DetailedAirwayWallsBuilder::startIfMissing()
 	Inputs inputs = this->currentInputs();
 	MeshPtr airwayWalls = inputs.airwayWalls.lock();
 	MeshPtr centerline = inputs.centerline.lock();
-	bool failedBefore = mFailed.airwayWalls.lock() && inputs.isSameAs(mFailed);
+	bool failedBefore = inputs.isSameAs(mFailed);
 	if(airwayWalls && centerline && this->isMissingOrOutdated() && FraxinusAirwayWalls::isDetailEnabled() && !mWatcher.isRunning() && !failedBefore)
 	{
-		// The thread gets copies of the data only, no patient objects
+		// The thread gets copies of the data only, no patient objects. The volume is only read, so it shares the voxels.
 		vtkPolyDataPtr airwayWalls_d = vtkPolyDataPtr::New();
 		airwayWalls_d->DeepCopy(airwayWalls->getVtkPolyData());
 		vtkPolyDataPtr centerline_r = centerline->getTransformedPolyDataCopy(centerline->get_rMd());
@@ -192,7 +185,7 @@ void DetailedAirwayWallsBuilder::startIfMissing()
 		if(volume)
 		{
 			airwaysVolume = vtkImageDataPtr::New();
-			airwaysVolume->DeepCopy(volume->getBaseVtkImageData());
+			airwaysVolume->ShallowCopy(volume->getBaseVtkImageData());
 			volume_rMd = volume->get_rMd();
 		}
 		Transform3D rMd = airwayWalls->get_rMd();
@@ -234,20 +227,16 @@ DetailedAirwayWallsBuilder::Result DetailedAirwayWallsBuilder::buildDetailedPoly
 void DetailedAirwayWallsBuilder::buildFinished()
 {
 	Result result = mWatcher.result();
-	bool sameInputs = mStarted.isSameAs(this->currentInputs());
-	if(*mCancel)
+	MeshPtr airwayWalls = mStarted.airwayWalls.lock();
+	if(!airwayWalls || !mStarted.isSameAs(this->currentInputs()))
 	{
-		// Closing: nothing to do
-	}
-	else if(!sameInputs)
-	{
-		this->startIfMissing(); // The patient or the airways changed while building
+		this->startIfMissing(); // The patient or the airways changed or were removed while building
 	}
 	else if(result.polyData && result.polyData->GetNumberOfPoints() > 0)
 	{
 		if(this->isMissingOrOutdated())
 		{
-			FraxinusAirwayWalls::insertDetailedAirwayWalls(mPatient, mStarted.airwayWalls.lock(), result.polyData);
+			FraxinusAirwayWalls::insertDetailedAirwayWalls(mPatient, airwayWalls, result.polyData);
 			CX_LOG_INFO() << "Airway walls with cartilage rings were made in the background in " << mTimer.elapsed() << " ms";
 		}
 	}
