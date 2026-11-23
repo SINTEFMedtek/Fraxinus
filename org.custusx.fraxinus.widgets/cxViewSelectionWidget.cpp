@@ -221,6 +221,19 @@ void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
 	{
 		settings()->setValue("View3D/scopeAmbient", value);
 	});
+
+	QDoubleSpinBox* carina = new QDoubleSpinBox;
+	carina->setRange(0.0, 2.0);
+	carina->setSingleStep(0.1);
+	carina->setDecimals(2);
+	carina->setValue(current.carinaHighlight);
+	carina->setToolTip(tr("Carina brightness: the stretched mucosa on the carina ridges is paler, with fewer vessels. 0 off, 2 wider and stronger"));
+	layout->addWidget(new QLabel(tr("Carina brightness")), row + 6, 0);
+	layout->addWidget(carina, row + 6, 1);
+	connect(carina, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
+	{
+		settings()->setValue(AirwayMucosaShaderParameters::carinaHighlightSettingKey(), value);
+	});
 }
 
 void ViewSelectionWidget::setAirwayWallDetail(bool on)
