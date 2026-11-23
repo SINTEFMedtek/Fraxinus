@@ -55,14 +55,13 @@ public:
 	DetailedAirwayWallsBuilder(PatientModelServicePtr patient, SessionStorageServicePtr session);
 	virtual ~DetailedAirwayWallsBuilder();
 
-	/// The patient data a build is made from, to see if they changed while building
+	/// The patient data a build is made from, to see if they changed while building. Another patient has other data objects.
 	struct Inputs
 	{
-		int sessionNumber = -1;
 		std::weak_ptr<Mesh> airwayWalls;
 		std::weak_ptr<Mesh> centerline;
 		std::weak_ptr<Image> airwaysVolume;
-		bool isSameAs(const Inputs& other) const;
+		bool isSameAs(const Inputs& other) const; ///< false if the airway walls are gone
 	};
 	struct Result
 	{
@@ -71,7 +70,6 @@ public:
 	};
 
 private slots:
-	void sessionChanged();
 	void settingChanged(QString key);
 	void buildFinished();
 	void startIfMissing();
@@ -86,7 +84,6 @@ private:
 	SessionStorageServicePtr mSession;
 	QFutureWatcher<Result> mWatcher;
 	QElapsedTimer mTimer;
-	int mSessionNumber = 0;
 	Inputs mStarted;
 	Inputs mFailed; ///< not tried again for the same patient data
 	std::shared_ptr<std::atomic<bool> > mCancel;
