@@ -26,6 +26,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxEnumConversion.h"
 #include "cxViewSelectionWidget.h"
 #include <vtkFieldData.h>
+#include <cmath>
 #include <vtkStringArray.h>
 
 namespace cx
@@ -153,10 +154,25 @@ MeshPtr FraxinusAirwayWalls::getCurrentDetailedAirwayWalls(PatientModelServicePt
 	for(std::map<QString, MeshPtr>::iterator iter = detailedMeshes.begin(); iter != detailedMeshes.end(); ++iter)
 	{
 		MeshPtr detailed = iter->second;
-		if(detailed && detailed->getOrganType() == otAIRWAYS_ENHANCED_DETAILED && storedSourceFingerprint(detailed->getVtkPolyData()) == fingerprint)
+		if(detailed && detailed->getOrganType() == otAIRWAYS_ENHANCED_DETAILED && isSameSource(storedSourceFingerprint(detailed->getVtkPolyData()), fingerprint))
 			return detailed;
 	}
 	return MeshPtr();
+}
+
+/// The same number of points and cells, and the same extent to 0.05 mm: saving and loading changes the coordinates slightly
+bool FraxinusAirwayWalls::isSameSource(QString fingerprint, QString other)
+{
+	QStringList a = fingerprint.split(" ");
+	QStringList b = other.split(" ");
+	if(a.size() != 8 || b.size() != 8 || a[0] != b[0] || a[1] != b[1])
+		return false;
+	for(int i = 2; i < 8; ++i)
+	{
+		if(std::abs(a[i].toDouble() - b[i].toDouble()) > 0.05)
+			return false;
+	}
+	return true;
 }
 
 /// Identifies the airway walls a detailed mesh was made from: their size and extent
@@ -169,7 +185,7 @@ QString FraxinusAirwayWalls::sourceFingerprint(vtkPolyDataPtr airwayWalls)
 	QStringList retval;
 	retval << QString::number(airwayWalls->GetNumberOfPoints()) << QString::number(airwayWalls->GetNumberOfCells());
 	for(double bound : bounds)
-		retval << QString::number(bound, 'f', 1); // coarse enough to be the same after saving and loading
+		retval << QString::number(bound, 'f', 3);
 	return retval.join(" ");
 }
 
@@ -219,7 +235,7 @@ bool DetailedAirwayWallsBuilder::Inputs::isSameAs(const Inputs& other) const
 {
 	MeshPtr walls = airwayWalls.lock();
 	return walls && walls == other.airwayWalls.lock() && centerline.lock() == other.centerline.lock() && airwaysVolume.lock() == other.airwaysVolume.lock()
-			&& airwayWallsFingerprint == other.airwayWallsFingerprint;
+			&& FraxinusAirwayWalls::isSameSource(airwayWallsFingerprint, other.airwayWallsFingerprint);
 }
 
 DetailedAirwayWallsBuilder::Inputs DetailedAirwayWallsBuilder::currentInputs() const

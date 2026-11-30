@@ -44,6 +44,7 @@ public:
 	/// The detailed airway walls, if they were made from the current airway walls
 	static MeshPtr getCurrentDetailedAirwayWalls(PatientModelServicePtr patient);
 	static QString sourceFingerprint(vtkPolyDataPtr airwayWalls);
+	static bool isSameSource(QString fingerprint, QString other);
 	static void removeDetailedAirwayWalls(PatientModelServicePtr patient, QString exceptUid = QString());
 };
 
