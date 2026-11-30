@@ -187,6 +187,8 @@ void FraxinusWorkflowState::setDefaultCameraStyle()
 
 void FraxinusWorkflowState::setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
+	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+		return;
 	this->setCamera(surfaceModel3DViewGroupNumber);
 	this->setCamera(flyThrough3DViewGroupNumber);
 	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
@@ -197,6 +199,8 @@ void FraxinusWorkflowState::setVBFlythroughCameraStyle(int flyThrough3DViewGroup
 
 void FraxinusWorkflowState::setVBCutplanesCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
+	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+		return;
 	this->setCamera(surfaceModel3DViewGroupNumber);
 	this->setCamera(flyThrough3DViewGroupNumber);
 	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
@@ -207,6 +211,8 @@ void FraxinusWorkflowState::setVBCutplanesCameraStyle(int flyThrough3DViewGroupN
 
 void FraxinusWorkflowState::setAnyplaneCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
+	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+		return;
 	this->setCamera(surfaceModel3DViewGroupNumber);
 	this->setCamera(flyThrough3DViewGroupNumber);
 	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
@@ -440,7 +446,7 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	volumeViewObjects.push_back(ctImage_copied);
 	
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
-	if (!VBWidget || !this->active()) // May be called from a timer after the state is exited
+	if (!VBWidget)
 		return;
 	
 	this->addAirwayWallsToOpacityControls();
@@ -608,6 +614,8 @@ void FraxinusWorkflowState::setupTumorInformationWidget(TumorInformationWidget* 
 
 void FraxinusWorkflowState::setupVBWidget(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
+	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+		return;
 	this->setRTTInVBWidget();
 	this->showRouteGuidance(flyThrough3DViewGroupNumber);
 	this->startScopeExposure(flyThrough3DViewGroupNumber);
