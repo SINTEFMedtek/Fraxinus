@@ -827,12 +827,15 @@ void FraxinusWorkflowState::updateFlyThroughAirways()
 /// The opacity buttons of the VB widget apply to all airway walls that can be shown in the fly-through view
 void FraxinusWorkflowState::addAirwayWallsToOpacityControls()
 {
+	// To the view selection widget, which keeps uids: FraxinusVBWidget::addObjectToTubeView also keeps the objects, unused, and this is
+	// called on every change of the patient data while the fly-through view is shown
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
+	ViewSelectionWidget* viewSelectionWidget = VBWidget ? VBWidget->getViewSelectionWidget() : nullptr;
 	for(DataPtr object : this->getAirwayWallsForOpacity())
 	{
-		if(VBWidget)
+		if(viewSelectionWidget)
 		{
-			VBWidget->addObjectToTubeView(object);
+			viewSelectionWidget->addObjectToTubeView(object);
 		}
 	}
 }
