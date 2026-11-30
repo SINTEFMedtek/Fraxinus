@@ -38,10 +38,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <QObject>
 #include <memory>
 #include "cxWorkflowStateMachine.h"
-#include "cxFraxinusAirwayWalls.h"
+
 
 namespace cx
 {
+typedef std::shared_ptr<class DetailedAirwayWallsBuilder> DetailedAirwayWallsBuilderPtr;
 typedef std::shared_ptr<class StateServiceBackend> StateServiceBackendPtr;
 class FraxinusWorkflowState;
 

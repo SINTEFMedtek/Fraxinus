@@ -23,11 +23,11 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include <vtkPolyData.h>
 #include "cxForwardDeclarations.h"
 #include "cxTransform3D.h"
-#include "cxAirwayWallDetail.h"
 
 namespace cx
 {
 typedef std::shared_ptr<class BranchList> BranchListPtr;
+struct AirwayWallDetailParameters;
 
 /**
  * The airway wall meshes used in the virtual bronchoscopy fly-through view:
@@ -41,6 +41,10 @@ public:
 	static bool isDetailEnabled();
 	static MeshPtr insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData);
 	static MeshPtr getFlyThroughAirwayWalls(PatientModelServicePtr patient);
+	/// The detailed airway walls, if they were made from the current airway walls
+	static MeshPtr getCurrentDetailedAirwayWalls(PatientModelServicePtr patient);
+	static QString sourceFingerprint(vtkPolyDataPtr airwayWalls);
+	static void removeDetailedAirwayWalls(PatientModelServicePtr patient, QString exceptUid = QString());
 };
 
 /**
@@ -61,6 +65,7 @@ public:
 		std::weak_ptr<Mesh> airwayWalls;
 		std::weak_ptr<Mesh> centerline;
 		std::weak_ptr<Image> airwaysVolume;
+		QString airwayWallsFingerprint; ///< the airway walls may get new data without a new object
 		bool isSameAs(const Inputs& other) const; ///< false if the airway walls are gone
 	};
 	struct Result
@@ -71,6 +76,7 @@ public:
 
 private slots:
 	void settingChanged(QString key);
+	void sessionChanged();
 	void buildFinished();
 	void startIfMissing();
 
@@ -86,7 +92,8 @@ private:
 	QElapsedTimer mTimer;
 	Inputs mStarted;
 	Inputs mFailed; ///< not tried again for the same patient data
-	std::shared_ptr<std::atomic<bool> > mCancel;
+	std::shared_ptr<std::atomic<bool> > mCancel; ///< of the running build
+	bool mBuilding = false; ///< from the start until buildFinished, unlike the watcher, which stops running before its finished signal arrives
 };
 typedef std::shared_ptr<DetailedAirwayWallsBuilder> DetailedAirwayWallsBuilderPtr;
 
