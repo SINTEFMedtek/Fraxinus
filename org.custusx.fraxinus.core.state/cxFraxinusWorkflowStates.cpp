@@ -440,7 +440,7 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	volumeViewObjects.push_back(ctImage_copied);
 	
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
-	if (!VBWidget)
+	if (!VBWidget || !this->active()) // May be called from a timer after the state is exited
 		return;
 	
 	this->addAirwayWallsToOpacityControls();

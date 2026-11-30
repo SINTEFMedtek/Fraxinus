@@ -92,7 +92,7 @@ private:
 	StructuresSelectionWidget* mStructuresSelectionWidget;
 	FraxinusEBUSSimulatorWidget* mEBUSSimulatorWidget;
 	VisServicesPtr mServices;
-	QStringList mTubeViewUids; ///< looked up when used, as meshes made later can replace them with the same uid
+	std::vector<DataPtr> mTubeViewObjects;
 	QLabel* mStaticTotalLegth;
 	QLabel* mRemainingRttLegth;
 	QLabel* mDirectDistance;

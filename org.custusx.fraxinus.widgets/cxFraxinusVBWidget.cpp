@@ -54,8 +54,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxStructuresSelectionWidget.h"
 #include "cxFraxinusEBUSSimulatorWidget.h"
 #include "cxLogicManager.h"
-#include "cxPatientModelService.h"
-#include "cxMesh.h"
 
 namespace cx {
 
@@ -160,9 +158,9 @@ void FraxinusVBWidget::updateAirwaysOpacity(double cameraPositionInPercent)
 	double maxOpacity = 0.5;
 	double distance = getRemainingRouteInsideAirways(cameraPositionInPercent);
 
-	for(QString uid : mTubeViewUids)
+	foreach(DataPtr object, mTubeViewObjects)
 	{
-		MeshPtr mesh = mServices->patient()->getData<Mesh>(uid);
+		MeshPtr mesh = std::dynamic_pointer_cast<Mesh>(object);
 		if(mesh)
 		{
 			QColor color = mesh->getColor();
@@ -322,10 +320,7 @@ void FraxinusVBWidget::setViewGroupNumber(unsigned int viewGroupNumber)
 
 void FraxinusVBWidget::addObjectToTubeView(DataPtr object)
 {
-	if(object && !mTubeViewUids.contains(object->getUid()))
-	{
-		mTubeViewUids.push_back(object->getUid());
-	}
+	mTubeViewObjects.push_back(object);
 	if(mViewSelectionWidget)
 		mViewSelectionWidget->addObjectToTubeView(object);
 }
