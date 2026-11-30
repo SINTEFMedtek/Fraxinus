@@ -457,7 +457,10 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	if (surfaceModel3DViewGroupNumber >= 0)
 		viewGroupNumbers.push_back(surfaceModel3DViewGroupNumber);
 	viewGroupNumbers.push_back(m2DViewGroupNumber);
-	this->setupViewOptionsForStructuresSelection(VBWidget->getStructuresSelectionWidget(), viewGroupNumbers);
+	StructuresSelectionWidget* structuresSelectionWidget = VBWidget->getStructuresSelectionWidget();
+	if(structuresSelectionWidget)
+		structuresSelectionWidget->setFlyThroughViewGroupNumber(flyThrough3DViewGroupNumber);
+	this->setupViewOptionsForStructuresSelection(structuresSelectionWidget, viewGroupNumbers);
 	
 	VBWidget->setViewGroupNumber(flyThrough3DViewGroupNumber);
 	
