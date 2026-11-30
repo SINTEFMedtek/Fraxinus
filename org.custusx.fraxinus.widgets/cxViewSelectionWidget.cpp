@@ -196,7 +196,7 @@ void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
 
 	// Scope light, read by CameraStyleForView in CustusX
 	QDoubleSpinBox* falloff = new QDoubleSpinBox;
-	falloff->setRange(3.0, 200.0);
+	falloff->setRange(8.0, 100.0);
 	falloff->setSingleStep(2.0);
 	falloff->setDecimals(0);
 	falloff->setSuffix(" mm");
