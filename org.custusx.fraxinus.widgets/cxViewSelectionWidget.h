@@ -58,12 +58,10 @@ public:
 	void displaySmallVB();
 	void displayLargeVB();
 	void updateDataOnEntry();
-	void setAirwayWallDetail(bool on);
-
-signals:
-	void airwayWallDetailToggled(bool on);
+	static QString airwayWallDetailSettingKey();
 
 private:
+	void settingChanged(QString key);
 	void airwayOpacityOn();
 	void airwayOpacityOff();
 	void displayDataObjects(std::vector<DataPtr> objects);

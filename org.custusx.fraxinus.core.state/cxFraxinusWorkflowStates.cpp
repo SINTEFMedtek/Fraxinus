@@ -445,13 +445,6 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	
 	this->addAirwayWallsToOpacityControls();
 
-	ViewSelectionWidget* viewSelectionWidget = VBWidget->getViewSelectionWidget();
-	if(viewSelectionWidget)
-	{
-		viewSelectionWidget->setAirwayWallDetail(FraxinusAirwayWalls::isDetailEnabled());
-		connect(viewSelectionWidget, &ViewSelectionWidget::airwayWallDetailToggled, this, &FraxinusWorkflowState::setAirwayWallDetailEnabled, Qt::UniqueConnection);
-	}
-	
 	std::vector<unsigned int> viewGroupNumbers;
 	viewGroupNumbers.push_back(flyThrough3DViewGroupNumber);
 	if (surfaceModel3DViewGroupNumber >= 0)
@@ -803,11 +796,6 @@ void FraxinusWorkflowState::hideFlyThroughAirways()
 	disconnect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways);
 	mFlyThroughAirwaysViewGroupNumber = -1;
 	mFlyThroughAirways.reset();
-}
-
-void FraxinusWorkflowState::setAirwayWallDetailEnabled(bool on)
-{
-	settings()->setValue(FraxinusAirwayWalls::detailSettingKey(), on);
 }
 
 void FraxinusWorkflowState::airwayWallDetailSettingChanged(QString key)

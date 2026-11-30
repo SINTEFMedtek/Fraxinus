@@ -24,6 +24,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxBranchList.h"
 #include "cxRegistrationTransform.h"
 #include "cxEnumConversion.h"
+#include "cxViewSelectionWidget.h"
 
 namespace cx
 {
@@ -75,7 +76,7 @@ AirwayWallDetailParameters parametersFromSettings()
 
 QString FraxinusAirwayWalls::detailSettingKey()
 {
-	return "Fraxinus/airwayWallDetail";
+	return ViewSelectionWidget::airwayWallDetailSettingKey();
 }
 
 /// Debug coloring of the detailed airway walls: none, theta, s or generation. Delete the detailed mesh to recreate it.

@@ -75,7 +75,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 
 	mAirwayWallDetailCheckBox = new QCheckBox(tr("Cartilage rings"));
 	mAirwayWallDetailCheckBox->setToolTip(tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
-	mAirwayWallDetailCheckBox->setChecked(true);
+	mAirwayWallDetailCheckBox->setChecked(settings()->value(airwayWallDetailSettingKey(), true).toBool());
 
 	QGridLayout* gridLayout = new QGridLayout;
 	gridLayout->addWidget(mSmallVBButton,0,0);
@@ -91,7 +91,9 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	connect(mLargeVBButton, &QRadioButton::clicked, this, &ViewSelectionWidget::displayLargeVB);
 	connect(mOpacityOnButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOn);
 	connect(mOpacityOffButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOff);
-	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, &ViewSelectionWidget::airwayWallDetailToggled);
+	// The setting is shared by the VB and navigation widgets, which each have a check box
+	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, [](bool on) { settings()->setValue(airwayWallDetailSettingKey(), on); });
+	connect(settings(), &Settings::valueChangedFor, this, &ViewSelectionWidget::settingChanged);
 }
 
 ViewSelectionWidget::~ViewSelectionWidget()
@@ -236,10 +238,19 @@ void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
 	});
 }
 
-void ViewSelectionWidget::setAirwayWallDetail(bool on)
+/// Show cartilage rings and the membranous wall in the fly-through view
+QString ViewSelectionWidget::airwayWallDetailSettingKey()
 {
-	QSignalBlocker blocker(mAirwayWallDetailCheckBox);
-	mAirwayWallDetailCheckBox->setChecked(on);
+	return "Fraxinus/airwayWallDetail";
+}
+
+void ViewSelectionWidget::settingChanged(QString key)
+{
+	if(key == airwayWallDetailSettingKey())
+	{
+		QSignalBlocker blocker(mAirwayWallDetailCheckBox);
+		mAirwayWallDetailCheckBox->setChecked(settings()->value(airwayWallDetailSettingKey(), true).toBool());
+	}
 }
 
 void ViewSelectionWidget::displayDataObjects(std::vector<DataPtr> objects)
