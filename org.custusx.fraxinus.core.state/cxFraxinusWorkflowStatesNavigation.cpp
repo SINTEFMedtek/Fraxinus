@@ -304,7 +304,10 @@ void NavigationWorkflowState::setupFraxinusNavigationWidget(int flyThrough3DView
 	FraxinusNavigationWidget* fraxinusNavigationWidget = this->getFraxinusNavigationWidget();
 	if (fraxinusNavigationWidget)
 	{
-		this->setupViewOptionsForStructuresSelection(fraxinusNavigationWidget->getStructuresSelectionWidget(), viewGroupNumbers);
+		StructuresSelectionWidget* structuresSelectionWidget = fraxinusNavigationWidget->getStructuresSelectionWidget();
+		if(structuresSelectionWidget)
+			structuresSelectionWidget->setFlyThroughViewGroupNumber(flyThrough3DViewGroupNumber);
+		this->setupViewOptionsForStructuresSelection(structuresSelectionWidget, viewGroupNumbers);
 
 		ImagePtr ctImage_copied = this->getCTImageCopied();
 		std::vector<DataPtr> volumeViewObjects;
