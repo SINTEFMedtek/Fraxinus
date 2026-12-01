@@ -78,7 +78,6 @@ protected slots:
 
 private:
 	void updateRttInfo(double cameraPositionInPercent);
-	void updateAirwaysOpacity(double cameraPositionInPercent);
 	void calculateDistanceFromRouteEndToTarget(Eigen::Vector3d routeEndpoint);
 	QString createDistanceFromPathToTargetText();
 	double getTargetDistance();
@@ -92,7 +91,6 @@ private:
 	StructuresSelectionWidget* mStructuresSelectionWidget;
 	FraxinusEBUSSimulatorWidget* mEBUSSimulatorWidget;
 	VisServicesPtr mServices;
-	std::vector<DataPtr> mTubeViewObjects;
 	QLabel* mStaticTotalLegth;
 	QLabel* mRemainingRttLegth;
 	QLabel* mDirectDistance;
