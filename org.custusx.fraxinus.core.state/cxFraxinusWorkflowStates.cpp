@@ -150,6 +150,7 @@ ImagePtr FraxinusWorkflowState::getActiveImage()
 
 void FraxinusWorkflowState::onEntryDefault(QEvent * event, bool setCamera)
 {
+	mEntered = true;
 	WorkflowState::onEntry(event);
 	this->enableAction(true);
 	
@@ -187,7 +188,7 @@ void FraxinusWorkflowState::setDefaultCameraStyle()
 
 void FraxinusWorkflowState::setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+	if(!mEntered) // Called from a timer, which may come after the workflow step is left
 		return;
 	this->setCamera(surfaceModel3DViewGroupNumber);
 	this->setCamera(flyThrough3DViewGroupNumber);
@@ -199,7 +200,7 @@ void FraxinusWorkflowState::setVBFlythroughCameraStyle(int flyThrough3DViewGroup
 
 void FraxinusWorkflowState::setVBCutplanesCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+	if(!mEntered) // Called from a timer, which may come after the workflow step is left
 		return;
 	this->setCamera(surfaceModel3DViewGroupNumber);
 	this->setCamera(flyThrough3DViewGroupNumber);
@@ -211,7 +212,7 @@ void FraxinusWorkflowState::setVBCutplanesCameraStyle(int flyThrough3DViewGroupN
 
 void FraxinusWorkflowState::setAnyplaneCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+	if(!mEntered) // Called from a timer, which may come after the workflow step is left
 		return;
 	this->setCamera(surfaceModel3DViewGroupNumber);
 	this->setCamera(flyThrough3DViewGroupNumber);
@@ -614,7 +615,7 @@ void FraxinusWorkflowState::setupTumorInformationWidget(TumorInformationWidget* 
 
 void FraxinusWorkflowState::setupVBWidget(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!this->active()) // Called from a timer, which may come after the workflow step is left
+	if(!mEntered) // Called from a timer, which may come after the workflow step is left
 		return;
 	this->setRTTInVBWidget();
 	this->showRouteGuidance(flyThrough3DViewGroupNumber);
@@ -1603,6 +1604,7 @@ void VirtualBronchoscopyFlyThroughWorkflowState::onEntry(QEvent * event)
 
 void VirtualBronchoscopyFlyThroughWorkflowState::onExit(QEvent * event)
 {
+	mEntered = false;
 	this->cleanupVBWidget();
 	WorkflowState::onExit(event);
 }
@@ -1716,6 +1718,7 @@ void VirtualBronchoscopyCutPlanesWorkflowState::onEntry(QEvent * event)
 
 void VirtualBronchoscopyCutPlanesWorkflowState::onExit(QEvent *event)
 {
+	mEntered = false;
 	this->cleanupVBWidget();
 	WorkflowState::onExit(event);
 }
@@ -1835,6 +1838,7 @@ void VirtualBronchoscopyAnyplaneWorkflowState::onEntry(QEvent * event)
 
 void VirtualBronchoscopyAnyplaneWorkflowState::onExit(QEvent * event)
 {
+	mEntered = false;
 	this->cleanupVBWidget();
 	WorkflowState::onExit(event);
 }

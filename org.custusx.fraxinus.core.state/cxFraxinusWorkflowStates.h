@@ -81,6 +81,7 @@ public:
 	ImagePtr getCTImage() const;
 
 protected:
+	bool mEntered = false; ///< from onEntry to the onExit of the virtual bronchoscopy steps. Not QState::active(), which is set only after entered() is handled
 	ViewServicePtr viewService();
 	MeshPtr getRouteToTarget() const;
 	MeshPtr getExtendedRouteToTarget() const;
