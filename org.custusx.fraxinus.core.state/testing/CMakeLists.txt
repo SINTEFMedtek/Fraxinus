@@ -17,6 +17,7 @@ if(BUILD_TESTING)
         cxtestFraxinusSegmentation.cpp
         cxtestRouteGuidance.cpp
         cxtestScopeExposure.cpp
+        cxtestFraxinusAirwayWalls.cpp
         cxtestExportDummyClassForLinkingOnWindowsInLibWithoutExportedClass.cpp
     )
 

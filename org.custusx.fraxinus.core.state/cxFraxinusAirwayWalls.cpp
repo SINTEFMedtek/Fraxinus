@@ -26,6 +26,9 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxEnumConversion.h"
 #include "cxViewSelectionWidget.h"
 #include <vtkFieldData.h>
+#include <vtkDataArray.h>
+#include <vtkCellData.h>
+#include <vtkPointData.h>
 #include <cmath>
 #include <vtkStringArray.h>
 
@@ -160,16 +163,35 @@ MeshPtr FraxinusAirwayWalls::getCurrentDetailedAirwayWalls(PatientModelServicePt
 	return MeshPtr();
 }
 
-/// The same number of points and cells, and the same extent to 0.05 mm: saving and loading changes the coordinates slightly
+/// Sum of the colors of the airway walls, which are integers and survive saving and loading exactly
+static QString colorChecksum(vtkPolyDataPtr airwayWalls)
+{
+	double sum = 0;
+	for(vtkDataArray* colors : {airwayWalls->GetPointData()->GetScalars(), airwayWalls->GetCellData()->GetScalars()})
+	{
+		if(colors && colors->GetDataType() == VTK_UNSIGNED_CHAR)
+		{
+			for(vtkIdType i = 0; i < colors->GetNumberOfTuples(); ++i)
+				for(int c = 0; c < colors->GetNumberOfComponents(); ++c)
+					sum += colors->GetComponent(i, c);
+		}
+	}
+	return QString::number(sum, 'f', 0);
+}
+
+/// The same number of points and cells and colors, and the same extent to 0.05 mm: saving and loading changes the coordinates slightly
 bool FraxinusAirwayWalls::isSameSource(QString fingerprint, QString other)
 {
 	QStringList a = fingerprint.split(" ");
 	QStringList b = other.split(" ");
-	if(a.size() != 8 || b.size() != 8 || a[0] != b[0] || a[1] != b[1])
+	if(a.size() != 9 || b.size() != 9 || a[0] != b[0] || a[1] != b[1] || a[8] != b[8])
 		return false;
 	for(int i = 2; i < 8; ++i)
 	{
-		if(std::abs(a[i].toDouble() - b[i].toDouble()) > 0.05)
+		bool okA = false;
+		bool okB = false;
+		double difference = std::abs(a[i].toDouble(&okA) - b[i].toDouble(&okB));
+		if(!okA || !okB || difference > 0.05)
 			return false;
 	}
 	return true;
@@ -186,6 +208,7 @@ QString FraxinusAirwayWalls::sourceFingerprint(vtkPolyDataPtr airwayWalls)
 	retval << QString::number(airwayWalls->GetNumberOfPoints()) << QString::number(airwayWalls->GetNumberOfCells());
 	for(double bound : bounds)
 		retval << QString::number(bound, 'f', 3);
+	retval << colorChecksum(airwayWalls); // the colors may change without other changes
 	return retval.join(" ");
 }
 
