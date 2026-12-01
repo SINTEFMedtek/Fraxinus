@@ -721,6 +721,7 @@ void FraxinusSegmentations::setElastixParameters()
 	PETimage->get_rMd_History()->setParentSpace("");
 
 	mElastixManager = ElastixManagerPtr(new ElastixManager(mServices));
+	mElastixManager->getExecuter()->setStartFromLungs(true);
 
 	ElastixParametersPtr elastixParameters = mElastixManager->getParameters();
 	elastixParameters->setDeformImage(PETimage->getUid());
