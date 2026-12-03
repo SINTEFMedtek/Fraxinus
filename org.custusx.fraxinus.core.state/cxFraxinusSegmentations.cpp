@@ -706,7 +706,7 @@ void FraxinusSegmentations::performPETCTregistration()
 	//NB: Elastix creates (modified) copies of PETimage and PET_CTimage
 	//Setting Image Type to istPET_REGISTERED for new PET volume in ElastixManager::addNonlinearData()
 
-	PET_CTimage->get_rMd_History()->setParentSpace(""); //Make sure we don't move any other images
+	this->placeUnderThoraxCT(PET_CTimage, mServices->patient()->getImage(imPET, istPET), CTimageCopy);
 	mServices->registration()->setFixedData(CTimageCopy);
 	mServices->registration()->setMovingData(PET_CTimage);
 
@@ -715,10 +715,36 @@ void FraxinusSegmentations::performPETCTregistration()
 	runElastixSlot();
 }
 
+void FraxinusSegmentations::placeUnderThoraxCT(ImagePtr petCt, ImagePtr pet, ImagePtr thoraxCt)
+{
+	std::map<QString, DataPtr> all = mServices->patient()->getDatas();
+	QStringList petUids = QStringList() << (petCt ? petCt->getUid() : QString()) << (pet ? pet->getUid() : QString());
+	QString uid = thoraxCt ? thoraxCt->getUid() : QString();
+	for (unsigned step = 0; petCt && all.count(uid) && (step < all.size()) && all.count(all[uid]->getParentSpace()); ++step)
+	{
+		if (petUids.contains(all[uid]->getParentSpace()))
+		{
+			all[uid]->get_rMd_History()->setParentSpace("");
+		}
+		else
+		{
+			uid = all[uid]->getParentSpace();
+		}
+	}
+	if (petCt && all.count(uid) && !petUids.contains(uid))
+	{
+		petCt->get_rMd_History()->setParentSpace(uid);
+	}
+}
+
 void FraxinusSegmentations::setElastixParameters()
 {
 	ImagePtr PETimage = mServices->patient()->getImage(imPET, istPET);
-	PETimage->get_rMd_History()->setParentSpace("");
+	ImagePtr PET_CTimage = mServices->patient()->getImage(imCT, istPET_CT);
+	if (PETimage)
+	{
+		PETimage->get_rMd_History()->setParentSpace(PET_CTimage ? PET_CTimage->getUid() : QString());
+	}
 
 	mElastixManager = ElastixManagerPtr(new ElastixManager(mServices));
 	mElastixManager->getExecuter()->setStartFromLungs(true);

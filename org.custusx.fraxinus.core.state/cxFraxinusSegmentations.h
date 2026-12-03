@@ -87,6 +87,7 @@ protected:
 
 	QStringList getRaidionicsOutputClasses(bool startTimers = true);
 	void setElastixParameters();
+	void placeUnderThoraxCT(ImagePtr petCt, ImagePtr pet, ImagePtr thoraxCt); ///< The PET CT moves alone in the registration, with its PET, and stays connected to the top volume of the thorax CT
 	void resetProcessedFlags();
 
 public slots:
