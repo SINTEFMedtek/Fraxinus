@@ -750,7 +750,7 @@ void FraxinusSegmentations::setElastixParameters()
 	mElastixManager->getExecuter()->setStartFromLungs(true);
 
 	ElastixParametersPtr elastixParameters = mElastixManager->getParameters();
-	elastixParameters->setDeformImage(PETimage->getUid());
+	elastixParameters->setDeformImage(PETimage ? PETimage->getUid() : QString());
 
 	elastixParameters->getActiveParameterFile0()->setValue("elastix/par/p_Rigid.txt");
 	elastixParameters->getActiveParameterFile1()->setValue("elastix/par/p_BSpline.txt");
