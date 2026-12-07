@@ -24,7 +24,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxBranchList.h"
 #include "cxRegistrationTransform.h"
 #include "cxEnumConversion.h"
-#include "cxViewSelectionWidget.h"
+#include "cxFraxinusSettingKeys.h"
 #include <vtkFieldData.h>
 #include <vtkDataArray.h>
 #include <vtkCellData.h>
@@ -88,11 +88,6 @@ AirwayWallDetailParameters parametersFromSettings()
 }
 } // namespace
 
-QString FraxinusAirwayWalls::detailSettingKey()
-{
-	return ViewSelectionWidget::airwayWallDetailSettingKey();
-}
-
 /// Debug coloring of the detailed airway walls: none, theta, s or generation. Delete the detailed mesh to recreate it.
 QString FraxinusAirwayWalls::debugColoringSettingKey()
 {
@@ -101,7 +96,7 @@ QString FraxinusAirwayWalls::debugColoringSettingKey()
 
 bool FraxinusAirwayWalls::isDetailEnabled()
 {
-	return settings()->value(detailSettingKey(), true).toBool();
+	return settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool();
 }
 
 MeshPtr FraxinusAirwayWalls::insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData)
@@ -241,7 +236,7 @@ void DetailedAirwayWallsBuilder::sessionChanged()
 
 void DetailedAirwayWallsBuilder::settingChanged(QString key)
 {
-	if(key == FraxinusAirwayWalls::detailSettingKey())
+	if(key == FraxinusSettingKeys::airwayWallDetail())
 	{
 		this->startIfMissing();
 	}

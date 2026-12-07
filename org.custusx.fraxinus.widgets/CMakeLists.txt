@@ -73,6 +73,7 @@ set(PLUGIN_MOC_SRCS
     cxFraxinusRobotWidget.h
     cxFraxinusMDTWidget.h
     cxViewSelectionWidget.h
+    cxFraxinusSettingKeys.h
     cxFraxinusVideoGeneratorWidget.h
     cxFraxinusVideoRecorderWidget.h
     cxTumorInformationWidget.h

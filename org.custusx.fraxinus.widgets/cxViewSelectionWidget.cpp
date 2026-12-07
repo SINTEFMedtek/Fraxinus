@@ -44,6 +44,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxMesh.h"
 #include "cxPatientModelService.h"
 #include "cxSettings.h"
+#include "cxFraxinusSettingKeys.h"
 
 namespace cx {
 
@@ -72,7 +73,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 
 	mAirwayWallDetailCheckBox = new QCheckBox(tr("Cartilage rings"));
 	mAirwayWallDetailCheckBox->setToolTip(tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
-	mAirwayWallDetailCheckBox->setChecked(settings()->value(airwayWallDetailSettingKey(), true).toBool());
+	mAirwayWallDetailCheckBox->setChecked(settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool());
 
 	QGridLayout* gridLayout = new QGridLayout;
 	gridLayout->addWidget(mSmallVBButton,0,0);
@@ -88,7 +89,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	connect(mOpacityOnButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOn);
 	connect(mOpacityOffButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOff);
 	// The setting is shared by the VB and navigation widgets, which each have a check box
-	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, [](bool on) { settings()->setValue(airwayWallDetailSettingKey(), on); });
+	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, [](bool on) { settings()->setValue(FraxinusSettingKeys::airwayWallDetail(), on); });
 	connect(settings(), &Settings::valueChangedFor, this, &ViewSelectionWidget::settingChanged);
 }
 
@@ -129,18 +130,12 @@ void ViewSelectionWidget::updateDataOnEntry()
 }
 
 
-/// Show cartilage rings and the membranous wall in the fly-through view
-QString ViewSelectionWidget::airwayWallDetailSettingKey()
-{
-	return "Fraxinus/airwayWallDetail";
-}
-
 void ViewSelectionWidget::settingChanged(QString key)
 {
-	if(key == airwayWallDetailSettingKey())
+	if(key == FraxinusSettingKeys::airwayWallDetail())
 	{
 		QSignalBlocker blocker(mAirwayWallDetailCheckBox);
-		mAirwayWallDetailCheckBox->setChecked(settings()->value(airwayWallDetailSettingKey(), true).toBool());
+		mAirwayWallDetailCheckBox->setChecked(settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool());
 	}
 }
 

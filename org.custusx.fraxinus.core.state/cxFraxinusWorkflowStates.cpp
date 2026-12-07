@@ -75,6 +75,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxRouteGuidanceRep.h"
 #include "cxScopeExposure.h"
 #include "cxFraxinusAirwayWalls.h"
+#include "cxFraxinusSettingKeys.h"
 #include "cxView.h"
 #include <QGroupBox>
 #include <QTimer>
@@ -809,7 +810,7 @@ void FraxinusWorkflowState::hideFlyThroughAirways()
 
 void FraxinusWorkflowState::airwayWallDetailSettingChanged(QString key)
 {
-	if(key == FraxinusAirwayWalls::detailSettingKey())
+	if(key == FraxinusSettingKeys::airwayWallDetail())
 	{
 		this->updateFlyThroughAirways();
 	}

@@ -36,7 +36,6 @@ struct AirwayWallDetailParameters;
 class org_custusx_fraxinus_core_state_EXPORT FraxinusAirwayWalls
 {
 public:
-	static QString detailSettingKey();
 	static QString debugColoringSettingKey();
 	static bool isDetailEnabled();
 	static MeshPtr insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData);

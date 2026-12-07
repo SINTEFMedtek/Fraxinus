@@ -57,7 +57,6 @@ public:
 	void displaySmallVB();
 	void displayLargeVB();
 	void updateDataOnEntry();
-	static QString airwayWallDetailSettingKey();
 
 private:
 	void settingChanged(QString key);
