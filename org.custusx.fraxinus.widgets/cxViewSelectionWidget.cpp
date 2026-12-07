@@ -43,10 +43,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxLogger.h"
 #include "cxMesh.h"
 #include "cxPatientModelService.h"
-#include <QDoubleSpinBox>
-#include <QLabel>
 #include "cxSettings.h"
-#include "cxAirwayMucosaShader.h"
 
 namespace cx {
 
@@ -83,7 +80,6 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	gridLayout->addWidget(mOpacityOnButton,0,1);
 	gridLayout->addWidget(mOpacityOffButton,1,1);
 	gridLayout->addWidget(mAirwayWallDetailCheckBox,2,0,1,2);
-	this->addVesselTuning(gridLayout, 3); // TEMPORARY
 
 	this->setLayout(gridLayout);
 
@@ -132,111 +128,6 @@ void ViewSelectionWidget::updateDataOnEntry()
 	mSmallVBButton->setChecked(true);
 }
 
-
-/** TEMPORARY: for finding the best vessel and mucosa settings, to be removed. Changes apply at once and are stored in the settings. */
-void ViewSelectionWidget::addVesselTuning(QGridLayout* layout, int row)
-{
-	AirwayMucosaShaderParameters current = AirwayMucosaShaderParameters::fromSettings();
-
-	QDoubleSpinBox* strength = new QDoubleSpinBox;
-	strength->setRange(0.0, 2.0);
-	strength->setSingleStep(0.1);
-	strength->setDecimals(2);
-	strength->setValue(current.vesselStrength);
-	strength->setToolTip(tr("Vessel strength: 0 no vessels, 1 as measured from video, 2 stronger"));
-
-	QDoubleSpinBox* tileSize = new QDoubleSpinBox;
-	tileSize->setRange(1.0, 40.0);
-	tileSize->setSingleStep(0.5);
-	tileSize->setDecimals(1);
-	tileSize->setSuffix(" mm");
-	tileSize->setValue(current.videoTexture.isEmpty() ? current.tileSize : current.videoTextureTileSize);
-	tileSize->setToolTip(tr("Vessel size: the vessel pattern repeats after this distance. Larger gives larger and fewer vessels"));
-
-	layout->addWidget(new QLabel(tr("Vessel strength")), row, 0);
-	layout->addWidget(strength, row, 1);
-	layout->addWidget(new QLabel(tr("Vessel size")), row + 1, 0);
-	layout->addWidget(tileSize, row + 1, 1);
-
-	QDoubleSpinBox* relief = new QDoubleSpinBox;
-	relief->setRange(0.0, 3.0);
-	relief->setSingleStep(0.05);
-	relief->setDecimals(2);
-	relief->setValue(current.bumpStrength);
-	relief->setToolTip(tr("Fine relief of the mucosa: 0 smooth"));
-
-	QDoubleSpinBox* wetness = new QDoubleSpinBox;
-	wetness->setRange(0.0, 2.0);
-	wetness->setSingleStep(0.1);
-	wetness->setDecimals(2);
-	wetness->setValue(current.wetness);
-	wetness->setToolTip(tr("Wetness: sharper and stronger highlights. 0 dry"));
-
-	layout->addWidget(new QLabel(tr("Mucosa relief")), row + 2, 0);
-	layout->addWidget(relief, row + 2, 1);
-	layout->addWidget(new QLabel(tr("Wetness")), row + 3, 0);
-	layout->addWidget(wetness, row + 3, 1);
-
-	connect(relief, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue(AirwayMucosaShaderParameters::bumpStrengthSettingKey(), value);
-	});
-	connect(wetness, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue(AirwayMucosaShaderParameters::wetnessSettingKey(), value);
-	});
-	connect(strength, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue(AirwayMucosaShaderParameters::vesselStrengthSettingKey(), value);
-	});
-	connect(tileSize, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue(AirwayMucosaShaderParameters::vesselTileSizeSettingKey(), value);
-	});
-
-	// Scope light, read by CameraStyleForView in CustusX
-	QDoubleSpinBox* falloff = new QDoubleSpinBox;
-	falloff->setRange(8.0, 100.0);
-	falloff->setSingleStep(2.0);
-	falloff->setDecimals(0);
-	falloff->setSuffix(" mm");
-	falloff->setValue(settings()->value("View3D/scopeLightFalloff", 20.0).toDouble());
-	falloff->setToolTip(tr("Light falloff: the distance where the scope light has fallen to a third. Shorter makes distant branches darker"));
-
-	QDoubleSpinBox* ambient = new QDoubleSpinBox;
-	ambient->setRange(0.0, 0.3);
-	ambient->setSingleStep(0.01);
-	ambient->setDecimals(2);
-	ambient->setValue(settings()->value("View3D/scopeAmbient", 0.02).toDouble());
-	ambient->setToolTip(tr("Ambient light: the least light on all walls, also the distant ones. 0 lets them go black"));
-
-	layout->addWidget(new QLabel(tr("Light falloff")), row + 4, 0);
-	layout->addWidget(falloff, row + 4, 1);
-	layout->addWidget(new QLabel(tr("Ambient light")), row + 5, 0);
-	layout->addWidget(ambient, row + 5, 1);
-
-	connect(falloff, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue("View3D/scopeLightFalloff", value);
-	});
-	connect(ambient, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue("View3D/scopeAmbient", value);
-	});
-
-	QDoubleSpinBox* carina = new QDoubleSpinBox;
-	carina->setRange(0.0, 2.0);
-	carina->setSingleStep(0.1);
-	carina->setDecimals(2);
-	carina->setValue(current.carinaHighlight);
-	carina->setToolTip(tr("Carina brightness: the stretched mucosa on the carina ridges is paler, with fewer vessels. 0 off, 2 wider and stronger"));
-	layout->addWidget(new QLabel(tr("Carina brightness")), row + 6, 0);
-	layout->addWidget(carina, row + 6, 1);
-	connect(carina, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [](double value)
-	{
-		settings()->setValue(AirwayMucosaShaderParameters::carinaHighlightSettingKey(), value);
-	});
-}
 
 /// Show cartilage rings and the membranous wall in the fly-through view
 QString ViewSelectionWidget::airwayWallDetailSettingKey()
