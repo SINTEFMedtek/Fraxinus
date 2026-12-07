@@ -39,7 +39,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxDefinitions.h"
 
 class QRadioButton;
-class QCheckBox;
 
 namespace cx {
 
@@ -59,7 +58,6 @@ public:
 	void updateDataOnEntry();
 
 private:
-	void settingChanged(QString key);
 	void airwayOpacityOn();
 	void airwayOpacityOff();
 	void displayDataObjects(std::vector<DataPtr> objects);
@@ -72,7 +70,6 @@ private:
 	QRadioButton* mLargeVBButton;
 	QRadioButton* mOpacityOnButton;
 	QRadioButton* mOpacityOffButton;
-	QCheckBox* mAirwayWallDetailCheckBox;
 	double mOpacityValue;
 	QStringList mTubeViewUids; ///< looked up when used, as meshes made later can replace them with the same uid
 	void setOpacity(QString uid);

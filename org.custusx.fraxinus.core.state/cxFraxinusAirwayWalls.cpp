@@ -24,7 +24,6 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxBranchList.h"
 #include "cxRegistrationTransform.h"
 #include "cxEnumConversion.h"
-#include "cxFraxinusSettingKeys.h"
 #include "cxTypeConversions.h"
 #include <vtkUnsignedCharArray.h>
 #include <vtkFieldData.h>
@@ -127,11 +126,6 @@ QString FraxinusAirwayWalls::debugColoringSettingKey()
 	return "Fraxinus/airwayWallDebugColoring";
 }
 
-bool FraxinusAirwayWalls::isDetailEnabled()
-{
-	return settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool();
-}
-
 MeshPtr FraxinusAirwayWalls::insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData)
 {
 	// The airway walls it was made from, as they may be recreated with the same uid
@@ -166,10 +160,10 @@ void FraxinusAirwayWalls::removeDetailedAirwayWalls(PatientModelServicePtr patie
 	}
 }
 
-/// The detailed airway walls if enabled and made from the current airway walls, otherwise the colored airway walls.
+/// The detailed airway walls if made from the current airway walls, otherwise the colored airway walls until they are made
 MeshPtr FraxinusAirwayWalls::getFlyThroughAirwayWalls(PatientModelServicePtr patient)
 {
-	MeshPtr retval = isDetailEnabled() ? getCurrentDetailedAirwayWalls(patient) : MeshPtr();
+	MeshPtr retval = getCurrentDetailedAirwayWalls(patient);
 	if(!retval)
 	{
 		retval = patient ? patient->getData<Mesh>(otAIRWAYS_ENHANCED) : MeshPtr();
@@ -227,7 +221,6 @@ DetailedAirwayWallsBuilder::DetailedAirwayWallsBuilder(PatientModelServicePtr pa
 {
 	connect(mSession.get(), &SessionStorageService::sessionChanged, this, &DetailedAirwayWallsBuilder::sessionChanged);
 	connect(mPatient.get(), &PatientModelService::dataAddedOrRemoved, this, &DetailedAirwayWallsBuilder::startIfMissing);
-	connect(settings(), &Settings::valueChangedFor, this, &DetailedAirwayWallsBuilder::settingChanged);
 	connect(&mWatcher, &QFutureWatcher<Result>::finished, this, &DetailedAirwayWallsBuilder::buildFinished);
 }
 
@@ -243,18 +236,6 @@ void DetailedAirwayWallsBuilder::sessionChanged()
 {
 	*mCancel = true;
 	this->startIfMissing();
-}
-
-void DetailedAirwayWallsBuilder::settingChanged(QString key)
-{
-	if(key == FraxinusSettingKeys::airwayWallDetail())
-	{
-		if(!FraxinusAirwayWalls::isDetailEnabled())
-		{
-			*mCancel = true; // not shown
-		}
-		this->startIfMissing();
-	}
 }
 
 /// The airway walls with cartilage rings are missing, were made from other airway walls, or by an older version
@@ -293,7 +274,7 @@ void DetailedAirwayWallsBuilder::startIfMissing()
 		*mCancel = true; // the result would be thrown away: buildFinished starts again
 	}
 	bool canStart = inputs.airwayWalls.lock() && inputs.centerline.lock() && !inputs.isSameAs(mFailed);
-	if(!mBuilding && canStart && this->isMissingOrOutdated() && FraxinusAirwayWalls::isDetailEnabled())
+	if(!mBuilding && canStart && this->isMissingOrOutdated())
 	{
 		this->start(inputs);
 	}

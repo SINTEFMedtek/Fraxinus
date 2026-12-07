@@ -147,7 +147,6 @@ protected:
 
 protected slots:
 	void addRouteGuidanceToView();
-	void airwayWallDetailSettingChanged(QString key);
 	void updateFlyThroughAirways();
 	virtual void setDefaultCameraStyle();
 	virtual void setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber);

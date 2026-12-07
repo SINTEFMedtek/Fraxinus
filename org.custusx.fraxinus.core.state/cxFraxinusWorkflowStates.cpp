@@ -75,7 +75,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxRouteGuidanceRep.h"
 #include "cxScopeExposure.h"
 #include "cxFraxinusAirwayWalls.h"
-#include "cxFraxinusSettingKeys.h"
 #include "cxView.h"
 #include <QGroupBox>
 #include <QTimer>
@@ -804,30 +803,20 @@ void FraxinusWorkflowState::cleanupVBWidget()
 	//this->getVBWidget()->clearFocus();
 }
 
-/// Add the airway walls to the fly-through view: with cartilage rings if enabled and available. Swap when this changes.
+/// Add the airway walls to the fly-through view: with cartilage rings when they are made. Swap when they are.
 void FraxinusWorkflowState::showFlyThroughAirways(int flyThrough3DViewGroupNumber)
 {
 	mFlyThroughAirwaysViewGroupNumber = flyThrough3DViewGroupNumber;
 	mFlyThroughAirways.reset();
 	this->updateFlyThroughAirways();
-	connect(settings(), &Settings::valueChangedFor, this, &FraxinusWorkflowState::airwayWallDetailSettingChanged, Qt::UniqueConnection);
 	connect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways, Qt::UniqueConnection);
 }
 
 void FraxinusWorkflowState::hideFlyThroughAirways()
 {
-	disconnect(settings(), &Settings::valueChangedFor, this, &FraxinusWorkflowState::airwayWallDetailSettingChanged);
 	disconnect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways);
 	mFlyThroughAirwaysViewGroupNumber = -1;
 	mFlyThroughAirways.reset();
-}
-
-void FraxinusWorkflowState::airwayWallDetailSettingChanged(QString key)
-{
-	if(key == FraxinusSettingKeys::airwayWallDetail())
-	{
-		this->updateFlyThroughAirways();
-	}
 }
 
 /// Show the airway walls that should be in the fly-through view, if they are not already shown

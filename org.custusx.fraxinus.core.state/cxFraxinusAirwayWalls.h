@@ -37,7 +37,6 @@ class org_custusx_fraxinus_core_state_EXPORT FraxinusAirwayWalls
 {
 public:
 	static QString debugColoringSettingKey();
-	static bool isDetailEnabled();
 	static MeshPtr insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData);
 	static MeshPtr getFlyThroughAirwayWalls(PatientModelServicePtr patient);
 	/// The detailed airway walls, if they were made from the current airway walls
@@ -75,7 +74,6 @@ public:
 	};
 
 private slots:
-	void settingChanged(QString key);
 	void sessionChanged();
 	void buildFinished();
 	void startIfMissing();

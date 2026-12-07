@@ -34,7 +34,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory>
 #include <QButtonGroup>
 #include <QRadioButton>
-#include <QCheckBox>
 #include <QApplication>
 #include <QMainWindow>
 #include "cxVisServices.h"
@@ -43,21 +42,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxLogger.h"
 #include "cxMesh.h"
 #include "cxPatientModelService.h"
-#include "cxSettings.h"
-#include "cxFraxinusSettingKeys.h"
 
 namespace cx {
-
-namespace
-{
-QCheckBox* createAirwayWallDetailCheckBox()
-{
-	QCheckBox* retval = new QCheckBox(ViewSelectionWidget::tr("Cartilage rings"));
-	retval->setToolTip(ViewSelectionWidget::tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
-	retval->setChecked(settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool());
-	return retval;
-}
-} // namespace
 
 ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* parent):
 	BaseWidget(parent, this->getWidgetName(), "View"),
@@ -82,14 +68,11 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	opacitySelectorGroup->addButton(mOpacityOnButton);
 	opacitySelectorGroup->addButton(mOpacityOffButton);
 
-	mAirwayWallDetailCheckBox = createAirwayWallDetailCheckBox();
-
 	QGridLayout* gridLayout = new QGridLayout;
 	gridLayout->addWidget(mSmallVBButton,0,0);
 	gridLayout->addWidget(mLargeVBButton,1,0);
 	gridLayout->addWidget(mOpacityOnButton,0,1);
 	gridLayout->addWidget(mOpacityOffButton,1,1);
-	gridLayout->addWidget(mAirwayWallDetailCheckBox,2,0,1,2);
 
 	this->setLayout(gridLayout);
 
@@ -97,9 +80,6 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	connect(mLargeVBButton, &QRadioButton::clicked, this, &ViewSelectionWidget::displayLargeVB);
 	connect(mOpacityOnButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOn);
 	connect(mOpacityOffButton, &QRadioButton::clicked, this, &ViewSelectionWidget::airwayOpacityOff);
-	// The setting is shared by the VB and navigation widgets, which each have a check box
-	connect(mAirwayWallDetailCheckBox, &QCheckBox::toggled, this, [](bool on) { settings()->setValue(FraxinusSettingKeys::airwayWallDetail(), on); });
-	connect(settings(), &Settings::valueChangedFor, this, &ViewSelectionWidget::settingChanged);
 }
 
 ViewSelectionWidget::~ViewSelectionWidget()
@@ -138,15 +118,6 @@ void ViewSelectionWidget::updateDataOnEntry()
 	mSmallVBButton->setChecked(true);
 }
 
-
-void ViewSelectionWidget::settingChanged(QString key)
-{
-	if(key == FraxinusSettingKeys::airwayWallDetail())
-	{
-		QSignalBlocker blocker(mAirwayWallDetailCheckBox);
-		mAirwayWallDetailCheckBox->setChecked(settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool());
-	}
-}
 
 void ViewSelectionWidget::displayDataObjects(std::vector<DataPtr> objects)
 {
