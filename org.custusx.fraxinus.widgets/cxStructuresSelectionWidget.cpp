@@ -162,15 +162,20 @@ void StructuresSelectionWidget::displayDataObjects(std::vector<DataPtr> objects)
 		for(int i=0; i<mViewGroupNumbers.size(); i++)
 		{
 			ViewGroupDataPtr viewGroup = mServices->view()->getGroup(mViewGroupNumbers[i]);
-			// A volume rendering, as the PET, gives no sense of depth or distance inside the airways.
-			// Removed also from patients saved with it there.
-			bool hidden = std::dynamic_pointer_cast<Image>(object) && int(mViewGroupNumbers[i]) == mFlyThroughViewGroupNumber;
+			// Volume renderings, as the PET, give no sense of depth inside the airways: removed from the fly-through view
+			const bool hidden = std::dynamic_pointer_cast<Image>(object) && int(mViewGroupNumbers[i]) == mFlyThroughViewGroupNumber;
 			if(viewGroup && hidden)
+			{
 				viewGroup->removeData(object->getUid());
+			}
 			else if(viewGroup)
+			{
 				viewGroup->addData(object->getUid());
+			}
 			else
+			{
 				CX_LOG_WARNING() << "In StructuresSelectionWidget::displayDataObjects: Cannot find view group for data view.";
+			}
 		}
 	}
 }

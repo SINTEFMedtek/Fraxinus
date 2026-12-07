@@ -48,8 +48,7 @@ public:
 };
 
 /**
- * Creates the airway walls with cartilage rings in a background thread when they are missing or outdated:
- * after the airways are processed, for patients processed before they existed, and when they are enabled.
+ * Creates the airway walls with cartilage rings in a background thread when they are missing or outdated.
  * The fly-through view swaps to them when they are inserted.
  */
 class org_custusx_fraxinus_core_state_EXPORT DetailedAirwayWallsBuilder : public QObject

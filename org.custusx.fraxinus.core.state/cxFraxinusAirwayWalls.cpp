@@ -267,8 +267,9 @@ bool DetailedAirwayWallsBuilder::isMissingOrOutdated() const
 bool DetailedAirwayWallsBuilder::Inputs::isSameAs(const Inputs& other) const
 {
 	MeshPtr walls = airwayWalls.lock();
-	return walls && walls == other.airwayWalls.lock() && centerline.lock() == other.centerline.lock() && airwaysVolume.lock() == other.airwaysVolume.lock()
+	bool retval = walls && walls == other.airwayWalls.lock() && centerline.lock() == other.centerline.lock() && airwaysVolume.lock() == other.airwaysVolume.lock()
 			&& similar(airwayWalls_rMd, other.airwayWalls_rMd) && FraxinusAirwayWalls::isSameSource(airwayWallsFingerprint, other.airwayWallsFingerprint);
+	return retval;
 }
 
 DetailedAirwayWallsBuilder::Inputs DetailedAirwayWallsBuilder::currentInputs() const

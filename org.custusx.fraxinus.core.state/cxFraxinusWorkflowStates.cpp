@@ -469,7 +469,9 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	viewGroupNumbers.push_back(m2DViewGroupNumber);
 	StructuresSelectionWidget* structuresSelectionWidget = VBWidget->getStructuresSelectionWidget();
 	if(structuresSelectionWidget)
+	{
 		structuresSelectionWidget->setFlyThroughViewGroupNumber(flyThrough3DViewGroupNumber);
+	}
 	this->setupViewOptionsForStructuresSelection(structuresSelectionWidget, viewGroupNumbers);
 	
 	VBWidget->setViewGroupNumber(flyThrough3DViewGroupNumber);
@@ -849,7 +851,7 @@ void FraxinusWorkflowState::updateFlyThroughAirways()
 /// The opacity buttons of the VB widget apply to all airway walls that can be shown in the fly-through view
 void FraxinusWorkflowState::addAirwayWallsToOpacityControls()
 {
-	// To the view selection widget, which keeps each uid once: this is called on every change of the patient data while the fly-through view is shown
+	// The view selection widget keeps each uid once, as this is called on every change of the patient data
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
 	ViewSelectionWidget* viewSelectionWidget = VBWidget ? VBWidget->getViewSelectionWidget() : nullptr;
 	for(DataPtr object : this->getAirwayWallsForOpacity())

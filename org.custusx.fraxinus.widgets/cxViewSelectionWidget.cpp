@@ -48,6 +48,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace cx {
 
+namespace
+{
+QCheckBox* createAirwayWallDetailCheckBox()
+{
+	QCheckBox* retval = new QCheckBox(ViewSelectionWidget::tr("Cartilage rings"));
+	retval->setToolTip(ViewSelectionWidget::tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
+	retval->setChecked(settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool());
+	return retval;
+}
+} // namespace
+
 ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* parent):
 	BaseWidget(parent, this->getWidgetName(), "View"),
 	mServices(services),
@@ -71,9 +82,7 @@ ViewSelectionWidget::ViewSelectionWidget(VisServicesPtr services, QWidget* paren
 	opacitySelectorGroup->addButton(mOpacityOnButton);
 	opacitySelectorGroup->addButton(mOpacityOffButton);
 
-	mAirwayWallDetailCheckBox = new QCheckBox(tr("Cartilage rings"));
-	mAirwayWallDetailCheckBox->setToolTip(tr("Show cartilage rings and the membranous wall in the virtual bronchoscopy"));
-	mAirwayWallDetailCheckBox->setChecked(settings()->value(FraxinusSettingKeys::airwayWallDetail(), true).toBool());
+	mAirwayWallDetailCheckBox = createAirwayWallDetailCheckBox();
 
 	QGridLayout* gridLayout = new QGridLayout;
 	gridLayout->addWidget(mSmallVBButton,0,0);
