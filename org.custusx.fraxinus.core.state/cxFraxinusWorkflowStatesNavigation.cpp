@@ -153,7 +153,7 @@ void RegistrationWorkflowState::onExit(QEvent * event)
 	{
 		ctImage->setInitialWindowLevel(-1, -1);
 	}
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 QIcon RegistrationWorkflowState::getIcon() const
@@ -389,7 +389,7 @@ void NavigationWorkflowState::onExit(QEvent * event)
 {
 	this->stopScopeExposure();
 	this->hideFlyThroughAirways();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 // --------------------------------------------------------
@@ -430,7 +430,7 @@ void SimulatorWorkflowState::onExit(QEvent * event)
 	{
 		ctImage->setInitialWindowLevel(-1, -1);
 	}
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 BaseWidget* SimulatorWorkflowState::getFraxinusWidget(QString widgetName)
@@ -536,7 +536,7 @@ void RobotWorkflowState::onExit(QEvent * event)
 	{
 		ctImage->setInitialWindowLevel(-1, -1);
 	}
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 BaseWidget* RobotWorkflowState::getFraxinusWidget(QString widgetName)
@@ -684,7 +684,7 @@ void MDTWorkflowState::onExit(QEvent * event)
 {
 	viewService()->setCenterToTool2D(true);
 	this->setPointPickerIn3Dview(false);
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 // --------------------------------------------------------

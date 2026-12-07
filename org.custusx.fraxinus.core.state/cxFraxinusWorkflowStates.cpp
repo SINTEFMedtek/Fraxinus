@@ -149,6 +149,12 @@ ImagePtr FraxinusWorkflowState::getActiveImage()
 	return activeImage;
 }
 
+void FraxinusWorkflowState::onExit(QEvent* event)
+{
+	mEntered = false;
+	WorkflowState::onExit(event);
+}
+
 void FraxinusWorkflowState::onEntryDefault(QEvent * event, bool setCamera)
 {
 	mEntered = true;
@@ -189,38 +195,41 @@ void FraxinusWorkflowState::setDefaultCameraStyle()
 
 void FraxinusWorkflowState::setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!mEntered) // Called from a timer, which may come after the workflow step is left
-		return;
-	this->setCamera(surfaceModel3DViewGroupNumber);
-	this->setCamera(flyThrough3DViewGroupNumber);
-	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setCamera(surfaceModel3DViewGroupNumber);
+		this->setCamera(flyThrough3DViewGroupNumber);
+		this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
 
-	this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
-	this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+	}
 }
 
 void FraxinusWorkflowState::setVBCutplanesCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!mEntered) // Called from a timer, which may come after the workflow step is left
-		return;
-	this->setCamera(surfaceModel3DViewGroupNumber);
-	this->setCamera(flyThrough3DViewGroupNumber);
-	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setCamera(surfaceModel3DViewGroupNumber);
+		this->setCamera(flyThrough3DViewGroupNumber);
+		this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
 
-	this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
-	this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+	}
 }
 
 void FraxinusWorkflowState::setAnyplaneCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!mEntered) // Called from a timer, which may come after the workflow step is left
-		return;
-	this->setCamera(surfaceModel3DViewGroupNumber);
-	this->setCamera(flyThrough3DViewGroupNumber);
-	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setCamera(surfaceModel3DViewGroupNumber);
+		this->setCamera(flyThrough3DViewGroupNumber);
+		this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
 
-	this->setCameraStyleInGroup(cstDEFAULT_STYLE, surfaceModel3DViewGroupNumber);
-	this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstDEFAULT_STYLE, surfaceModel3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+	}
 }
 
 void FraxinusWorkflowState::setCamera(int viewGroupNr)
@@ -616,21 +625,24 @@ void FraxinusWorkflowState::setupTumorInformationWidget(TumorInformationWidget* 
 
 void FraxinusWorkflowState::setupVBWidget(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	if(!mEntered) // Called from a timer, which may come after the workflow step is left
-		return;
-	this->setRTTInVBWidget();
-	this->showRouteGuidance(flyThrough3DViewGroupNumber);
-	this->startScopeExposure(flyThrough3DViewGroupNumber);
-	this->setupViewOptionsInVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
-	if(viewService())
-		viewService()->zoomCamera3D(flyThrough3DViewGroupNumber, VB3DCameraZoomSetting::getZoomFactor());
-	
-	//this->getVBWidget()->grabKeyboard(); //NB! This make this widget take all keyboard input. E.g. "R" doesn't work in this workflow step.
-	//Actually, "R" seems to be a special case since it is from VTK. Other key input might work, but maybe not if the menu bar is off.
-	//this->getVBWidget()->setFocus(); // Can't seem to get any affect from this regarding key input.
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setRTTInVBWidget();
+		this->showRouteGuidance(flyThrough3DViewGroupNumber);
+		this->startScopeExposure(flyThrough3DViewGroupNumber);
+		this->setupViewOptionsInVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+		if(viewService())
+		{
+			viewService()->zoomCamera3D(flyThrough3DViewGroupNumber, VB3DCameraZoomSetting::getZoomFactor());
+		}
 
-	mUpdateFocus = true;
-	this->updateFocus();
+		//this->getVBWidget()->grabKeyboard(); //NB! This make this widget take all keyboard input. E.g. "R" doesn't work in this workflow step.
+		//Actually, "R" seems to be a special case since it is from VTK. Other key input might work, but maybe not if the menu bar is off.
+		//this->getVBWidget()->setFocus(); // Can't seem to get any affect from this regarding key input.
+
+		mUpdateFocus = true;
+		this->updateFocus();
+	}
 }
 
 void FraxinusWorkflowState::updateFocus()
@@ -988,7 +1000,7 @@ void PatientWorkflowState::onExit(QEvent * event)
 	// only signal that tells this state (and the widget) it has completed. Disconnecting
 	// it on exit left the widget stuck showing "Segmentation status" and the Run
 	// Segmentation button disabled forever if the user switched tabs while it was running.
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 bool PatientWorkflowState::canEnter() const
@@ -1079,7 +1091,7 @@ void ImportWorkflowState::onExit(QEvent * event)
 	{
 		ctImage->setInitialWindowLevel(-1, -1);
 	}
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 QIcon ImportWorkflowState::getIcon() const
@@ -1233,7 +1245,7 @@ void ProcessWorkflowState::onExit(QEvent * event)
 	disconnect(mFraxinusSegmentations.get(), &FraxinusSegmentations::segmentationFinished, this, &ProcessWorkflowState::segmentationFinishedSlot);
 	mFraxinusSegmentations->close();
 	
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 // --------------------------------------------------------
@@ -1553,7 +1565,7 @@ void PinpointWorkflowState::onExit(QEvent * event)
 
 	this->setLungWindow();
 	this->setPointPickerIn3Dview(false);
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 
@@ -1604,9 +1616,8 @@ void VirtualBronchoscopyFlyThroughWorkflowState::onEntry(QEvent * event)
 
 void VirtualBronchoscopyFlyThroughWorkflowState::onExit(QEvent * event)
 {
-	mEntered = false;
 	this->cleanupVBWidget();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void VirtualBronchoscopyFlyThroughWorkflowState::addDataToView()
@@ -1718,9 +1729,8 @@ void VirtualBronchoscopyCutPlanesWorkflowState::onEntry(QEvent * event)
 
 void VirtualBronchoscopyCutPlanesWorkflowState::onExit(QEvent *event)
 {
-	mEntered = false;
 	this->cleanupVBWidget();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void VirtualBronchoscopyCutPlanesWorkflowState::addDataToView()
@@ -1838,9 +1848,8 @@ void VirtualBronchoscopyAnyplaneWorkflowState::onEntry(QEvent * event)
 
 void VirtualBronchoscopyAnyplaneWorkflowState::onExit(QEvent * event)
 {
-	mEntered = false;
 	this->cleanupVBWidget();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void VirtualBronchoscopyAnyplaneWorkflowState::addDataToView()
@@ -1954,7 +1963,7 @@ void ProcedurePlanningWorkflowState::onExit(QEvent * event)
 {
 	viewService()->setCenterToTool2D(true);
 	this->setPointPickerIn3Dview(false);
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void ProcedurePlanningWorkflowState::addDataToView()

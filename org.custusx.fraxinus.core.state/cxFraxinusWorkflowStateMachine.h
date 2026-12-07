@@ -39,7 +39,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory>
 #include "cxWorkflowStateMachine.h"
 
-
 namespace cx
 {
 typedef std::shared_ptr<class DetailedAirwayWallsBuilder> DetailedAirwayWallsBuilderPtr;

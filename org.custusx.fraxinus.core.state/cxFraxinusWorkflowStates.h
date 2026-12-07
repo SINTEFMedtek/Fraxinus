@@ -77,11 +77,12 @@ public:
 	FraxinusWorkflowState(QState* parent, QString uid, QString name, RegServicesPtr services, bool enableAction = true);
 	virtual void setCameraStyleInGroup(CAMERA_STYLE_TYPE style, int groupIdx);
 	virtual void onEntry(QEvent* event, bool setCamera = true);
+	virtual void onExit(QEvent* event) override;
 
 	ImagePtr getCTImage() const;
 
 protected:
-	bool mEntered = false; ///< from onEntry to the onExit of the virtual bronchoscopy steps. Not QState::active(), which is set only after entered() is handled
+	bool mEntered = false; ///< from onEntry to onExit. Not QState::active(), which is set only after entered() is handled
 	ViewServicePtr viewService();
 	MeshPtr getRouteToTarget() const;
 	MeshPtr getExtendedRouteToTarget() const;
