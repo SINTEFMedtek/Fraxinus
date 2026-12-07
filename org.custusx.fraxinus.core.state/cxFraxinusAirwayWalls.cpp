@@ -25,6 +25,8 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxRegistrationTransform.h"
 #include "cxEnumConversion.h"
 #include "cxFraxinusSettingKeys.h"
+#include "cxTypeConversions.h"
+#include <vtkUnsignedCharArray.h>
 #include <vtkFieldData.h>
 #include <vtkDataArray.h>
 #include <vtkCellData.h>
@@ -60,6 +62,37 @@ AIRWAY_WALL_DEBUG_COLORING debugColoringFromSettings()
 	else if(value == "generation")
 	{
 		retval = awdcGENERATION;
+	}
+	return retval;
+}
+
+/// Sum of the colors of the airway walls, which are integers and survive saving and loading exactly
+QString colorChecksum(vtkPolyDataPtr airwayWalls)
+{
+	double sum = 0;
+	for(vtkDataArray* array : {airwayWalls->GetPointData()->GetScalars(), airwayWalls->GetCellData()->GetScalars()})
+	{
+		vtkUnsignedCharArray* colors = vtkUnsignedCharArray::SafeDownCast(array);
+		const unsigned char* values = colors ? colors->GetPointer(0) : nullptr;
+		vtkIdType count = colors ? colors->GetNumberOfValues() : 0;
+		for(vtkIdType i = 0; i < count; ++i)
+		{
+			sum += values[i];
+		}
+	}
+	return QString::number(sum, 'f', 0);
+}
+
+/// The sizes, the colors and the extent to 0.05 mm, as saving and loading changes the coordinates slightly
+bool isSameFingerprint(const QStringList& a, const QStringList& b)
+{
+	bool retval = a.size() == 9 && b.size() == 9 && a[0] == b[0] && a[1] == b[1] && a[8] == b[8];
+	for(int i = 2; retval && i < 8; ++i)
+	{
+		bool okA = false;
+		bool okB = false;
+		double difference = std::abs(a[i].toDouble(&okA) - b[i].toDouble(&okB));
+		retval = okA && okB && difference <= 0.05;
 	}
 	return retval;
 }
@@ -127,7 +160,9 @@ void FraxinusAirwayWalls::removeDetailedAirwayWalls(PatientModelServicePtr patie
 	for(std::map<QString, MeshPtr>::iterator iter = meshes.begin(); iter != meshes.end(); ++iter)
 	{
 		if(iter->second && iter->second->getOrganType() == otAIRWAYS_ENHANCED_DETAILED && iter->first != exceptUid)
+		{
 			patient->removeData(iter->first);
+		}
 	}
 }
 
@@ -144,66 +179,42 @@ MeshPtr FraxinusAirwayWalls::getFlyThroughAirwayWalls(PatientModelServicePtr pat
 
 MeshPtr FraxinusAirwayWalls::getCurrentDetailedAirwayWalls(PatientModelServicePtr patient)
 {
+	MeshPtr retval;
 	MeshPtr airwayWalls = patient ? patient->getData<Mesh>(otAIRWAYS_ENHANCED) : MeshPtr();
-	if(!airwayWalls)
-		return MeshPtr();
-	QString fingerprint = sourceFingerprint(airwayWalls->getVtkPolyData());
-	std::map<QString, MeshPtr> detailedMeshes = patient->getDataOfType<Mesh>();
-	for(std::map<QString, MeshPtr>::iterator iter = detailedMeshes.begin(); iter != detailedMeshes.end(); ++iter)
+	QString fingerprint = airwayWalls ? sourceFingerprint(airwayWalls->getVtkPolyData()) : QString();
+	std::map<QString, MeshPtr> meshes = airwayWalls ? patient->getDataOfType<Mesh>() : std::map<QString, MeshPtr>();
+	for(std::map<QString, MeshPtr>::iterator iter = meshes.begin(); iter != meshes.end() && !retval; ++iter)
 	{
 		MeshPtr detailed = iter->second;
 		if(detailed && detailed->getOrganType() == otAIRWAYS_ENHANCED_DETAILED && isSameSource(storedSourceFingerprint(detailed->getVtkPolyData()), fingerprint))
-			return detailed;
-	}
-	return MeshPtr();
-}
-
-/// Sum of the colors of the airway walls, which are integers and survive saving and loading exactly
-static QString colorChecksum(vtkPolyDataPtr airwayWalls)
-{
-	double sum = 0;
-	for(vtkDataArray* colors : {airwayWalls->GetPointData()->GetScalars(), airwayWalls->GetCellData()->GetScalars()})
-	{
-		if(colors && colors->GetDataType() == VTK_UNSIGNED_CHAR)
 		{
-			for(vtkIdType i = 0; i < colors->GetNumberOfTuples(); ++i)
-				for(int c = 0; c < colors->GetNumberOfComponents(); ++c)
-					sum += colors->GetComponent(i, c);
+			retval = detailed;
 		}
 	}
-	return QString::number(sum, 'f', 0);
+	return retval;
 }
 
 /// The same number of points and cells and colors, and the same extent to 0.05 mm: saving and loading changes the coordinates slightly
 bool FraxinusAirwayWalls::isSameSource(QString fingerprint, QString other)
 {
-	QStringList a = fingerprint.split(" ");
-	QStringList b = other.split(" ");
-	if(a.size() != 9 || b.size() != 9 || a[0] != b[0] || a[1] != b[1] || a[8] != b[8])
-		return false;
-	for(int i = 2; i < 8; ++i)
-	{
-		bool okA = false;
-		bool okB = false;
-		double difference = std::abs(a[i].toDouble(&okA) - b[i].toDouble(&okB));
-		if(!okA || !okB || difference > 0.05)
-			return false;
-	}
-	return true;
+	return isSameFingerprint(fingerprint.split(" "), other.split(" "));
 }
 
 /// Identifies the airway walls a detailed mesh was made from: their size and extent
 QString FraxinusAirwayWalls::sourceFingerprint(vtkPolyDataPtr airwayWalls)
 {
-	if(!airwayWalls)
-		return QString();
-	double bounds[6];
-	airwayWalls->GetBounds(bounds);
 	QStringList retval;
-	retval << QString::number(airwayWalls->GetNumberOfPoints()) << QString::number(airwayWalls->GetNumberOfCells());
-	for(double bound : bounds)
-		retval << QString::number(bound, 'f', 3);
-	retval << colorChecksum(airwayWalls); // the colors may change without other changes
+	if(airwayWalls)
+	{
+		double bounds[6];
+		airwayWalls->GetBounds(bounds);
+		retval << QString::number(airwayWalls->GetNumberOfPoints()) << QString::number(airwayWalls->GetNumberOfCells());
+		for(double bound : bounds)
+		{
+			retval << QString::number(bound, 'f', 3);
+		}
+		retval << colorChecksum(airwayWalls); // the colors may change without other changes
+	}
 	return retval.join(" ");
 }
 
@@ -238,6 +249,10 @@ void DetailedAirwayWallsBuilder::settingChanged(QString key)
 {
 	if(key == FraxinusSettingKeys::airwayWallDetail())
 	{
+		if(!FraxinusAirwayWalls::isDetailEnabled())
+		{
+			*mCancel = true; // not shown
+		}
 		this->startIfMissing();
 	}
 }
@@ -253,7 +268,7 @@ bool DetailedAirwayWallsBuilder::Inputs::isSameAs(const Inputs& other) const
 {
 	MeshPtr walls = airwayWalls.lock();
 	return walls && walls == other.airwayWalls.lock() && centerline.lock() == other.centerline.lock() && airwaysVolume.lock() == other.airwaysVolume.lock()
-			&& FraxinusAirwayWalls::isSameSource(airwayWallsFingerprint, other.airwayWallsFingerprint);
+			&& similar(airwayWalls_rMd, other.airwayWalls_rMd) && FraxinusAirwayWalls::isSameSource(airwayWallsFingerprint, other.airwayWallsFingerprint);
 }
 
 DetailedAirwayWallsBuilder::Inputs DetailedAirwayWallsBuilder::currentInputs() const
@@ -262,6 +277,7 @@ DetailedAirwayWallsBuilder::Inputs DetailedAirwayWallsBuilder::currentInputs() c
 	MeshPtr airwayWalls = mPatient->getData<Mesh>(otAIRWAYS_ENHANCED);
 	retval.airwayWalls = airwayWalls;
 	retval.airwayWallsFingerprint = airwayWalls ? FraxinusAirwayWalls::sourceFingerprint(airwayWalls->getVtkPolyData()) : QString();
+	retval.airwayWalls_rMd = airwayWalls ? airwayWalls->get_rMd() : Transform3D::Identity();
 	retval.centerline = mPatient->getData<Mesh>(otCENTERLINES);
 	retval.airwaysVolume = mPatient->getData<Image>(otAIRWAYS);
 	return retval;
@@ -271,40 +287,43 @@ DetailedAirwayWallsBuilder::Inputs DetailedAirwayWallsBuilder::currentInputs() c
 void DetailedAirwayWallsBuilder::startIfMissing()
 {
 	Inputs inputs = this->currentInputs();
-	if(mBuilding)
+	if(mBuilding && !inputs.isSameAs(mStarted))
 	{
-		if(!inputs.isSameAs(mStarted))
-			*mCancel = true; // the result would be thrown away: buildFinished starts again
-		return;
+		*mCancel = true; // the result would be thrown away: buildFinished starts again
 	}
+	bool canStart = inputs.airwayWalls.lock() && inputs.centerline.lock() && !inputs.isSameAs(mFailed);
+	if(!mBuilding && canStart && this->isMissingOrOutdated() && FraxinusAirwayWalls::isDetailEnabled())
+	{
+		this->start(inputs);
+	}
+}
+
+/// The thread gets copies of the data only, no patient objects. The volume is only read, so it shares the voxels.
+void DetailedAirwayWallsBuilder::start(const Inputs& inputs)
+{
 	MeshPtr airwayWalls = inputs.airwayWalls.lock();
 	MeshPtr centerline = inputs.centerline.lock();
-	bool failedBefore = inputs.isSameAs(mFailed);
-	if(airwayWalls && centerline && this->isMissingOrOutdated() && FraxinusAirwayWalls::isDetailEnabled() && !failedBefore)
+	vtkPolyDataPtr airwayWalls_d = vtkPolyDataPtr::New();
+	airwayWalls_d->DeepCopy(airwayWalls->getVtkPolyData());
+	vtkPolyDataPtr centerline_r = centerline->getTransformedPolyDataCopy(centerline->get_rMd());
+	ImagePtr volume = inputs.airwaysVolume.lock();
+	vtkImageDataPtr airwaysVolume;
+	Transform3D volume_rMd = Transform3D::Identity();
+	if(volume)
 	{
-		// The thread gets copies of the data only, no patient objects. The volume is only read, so it shares the voxels.
-		vtkPolyDataPtr airwayWalls_d = vtkPolyDataPtr::New();
-		airwayWalls_d->DeepCopy(airwayWalls->getVtkPolyData());
-		vtkPolyDataPtr centerline_r = centerline->getTransformedPolyDataCopy(centerline->get_rMd());
-		ImagePtr volume = inputs.airwaysVolume.lock();
-		vtkImageDataPtr airwaysVolume;
-		Transform3D volume_rMd = Transform3D::Identity();
-		if(volume)
-		{
-			airwaysVolume = vtkImageDataPtr::New();
-			airwaysVolume->ShallowCopy(volume->getBaseVtkImageData());
-			volume_rMd = volume->get_rMd();
-		}
-		Transform3D rMd = airwayWalls->get_rMd();
-		AirwayWallDetailParameters parameters = parametersFromSettings();
-		mCancel.reset(new std::atomic<bool>(false)); // a cancelled earlier build doesn't cancel this one
-		std::shared_ptr<std::atomic<bool> > cancel = mCancel;
-
-		mStarted = inputs;
-		mBuilding = true;
-		mTimer.start();
-		mWatcher.setFuture(QtConcurrent::run([=]() { return buildDetailedPolyData(airwayWalls_d, rMd, centerline_r, airwaysVolume, volume_rMd, parameters, cancel); }));
+		airwaysVolume = vtkImageDataPtr::New();
+		airwaysVolume->ShallowCopy(volume->getBaseVtkImageData());
+		volume_rMd = volume->get_rMd();
 	}
+	Transform3D rMd = inputs.airwayWalls_rMd;
+	AirwayWallDetailParameters parameters = parametersFromSettings();
+	mCancel.reset(new std::atomic<bool>(false)); // a cancelled earlier build doesn't cancel this one
+	std::shared_ptr<std::atomic<bool> > cancel = mCancel;
+
+	mStarted = inputs;
+	mBuilding = true;
+	mTimer.start();
+	mWatcher.setFuture(QtConcurrent::run([=]() { return buildDetailedPolyData(airwayWalls_d, rMd, centerline_r, airwaysVolume, volume_rMd, parameters, cancel); }));
 }
 
 DetailedAirwayWallsBuilder::Result DetailedAirwayWallsBuilder::buildDetailedPolyData(vtkPolyDataPtr airwayWalls_d, Transform3D rMd, vtkPolyDataPtr centerline_r, vtkImageDataPtr airwaysVolume,

@@ -66,6 +66,7 @@ public:
 		std::weak_ptr<Mesh> centerline;
 		std::weak_ptr<Image> airwaysVolume;
 		QString airwayWallsFingerprint; ///< the airway walls may get new data without a new object
+		Transform3D airwayWalls_rMd = Transform3D::Identity(); ///< and may be registered again
 		bool isSameAs(const Inputs& other) const; ///< false if the airway walls are gone
 	};
 	struct Result
@@ -83,6 +84,7 @@ private slots:
 private:
 	bool isMissingOrOutdated() const;
 	Inputs currentInputs() const;
+	void start(const Inputs& inputs);
 	static Result buildDetailedPolyData(vtkPolyDataPtr airwayWalls_d, Transform3D rMd, vtkPolyDataPtr centerline_r, vtkImageDataPtr airwaysVolume, Transform3D volume_rMd,
 										AirwayWallDetailParameters parameters, std::shared_ptr<std::atomic<bool> > cancel);
 
