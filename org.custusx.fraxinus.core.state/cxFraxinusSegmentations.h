@@ -19,6 +19,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include <QDialog>
 #include <QCheckBox>
 #include <QMap>
+#include <QDateTime>
 #include "cxFilterTimedAlgorithm.h"
 #include "cxTimedAlgorithmProgressBar.h"
 #include "cxDefinitions.h"
@@ -38,6 +39,13 @@ class org_custusx_fraxinus_core_state_EXPORT FraxinusSegmentations : public QObj
 {
 	Q_OBJECT
 public:
+	enum PET_CHECK
+	{
+		pcOK, ///< The lungs of the registered PET CT and the thorax CT overlap
+		pcRETRY, ///< Too little overlap after a start with the lungs matched: run again from the volume centers
+		pcNOT_VERIFIED ///< Too little overlap, or it could not be measured
+	};
+
 	FraxinusSegmentations(RegServicesPtr services);
 	~FraxinusSegmentations();
 	
@@ -59,6 +67,7 @@ public:
 	void close();
 	static std::vector<QString> getLobeNameFromPositions(std::vector<Vector3D> positions_r, CoreServicesPtr services);
 	static std::map<QString, QString> findPetRegistrationParents(std::map<QString, QString> parents, QString petCt, QString pet, QString thoraxCt); ///< New parents (uid to parent) that let the PET CT and PET move alone under the top volume of the thorax CT
+	static PET_CHECK evaluatePETRegistration(bool measured, double overlap, bool startedFromLungs, bool retried); ///< overlap: share [0-1] of the lungs of the PET CT and the thorax CT that overlap after the registration
 
 signals:
 	void segmentationFinished();
@@ -115,8 +124,15 @@ private slots:
 	void onScriptOutput(const QString& line);
 	void centerlineProgressTick();
 	void PETProgressTick();
-	
+	void retryPETRegistrationWhenDone();
+
 private:
+	void startPETRegistration(bool fromLungs);
+	PET_CHECK checkPETRegistration();
+	bool isPETRegistrationDone() const; ///< Transformix has made the registered PET, and the PET is moved
+	void undoPETRegistration(); ///< Removes the registered copies, and the registrations of the PET CT and PET since the start
+	void finishPETRegistration(bool verified);
+	std::map<QString, QString> getParents() const; ///< uid to parent space of all data
 	void resetProcessingInfoState();
 	QGridLayout* buildProcessingInfoLayout();
 	void showProcessingInfoLayout(QGridLayout* layout);
@@ -169,6 +185,11 @@ private:
 	int mCenterlineProgressTicks = 0;
 	QTimer* mPETProgressTimer = nullptr;
 	int mPETProgressTicks = 0;
+	QDateTime mPETRegistrationStart;
+	bool mPETRegistrationRetried = false;
+	QString mPETCTRegisteredUid; ///< The PET CT deformed by the registration
+	QTimer* mPETWaitTimer = nullptr;
+	int mPETWaitTicks = 0;
 };
 }//cx
 #endif // CXFRAXINUSSEGMENTATIONS_H

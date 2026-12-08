@@ -231,3 +231,24 @@ TEST_CASE("FraxinusSegmentations: the PET CT placing ends in a cyclic parent gra
 	REQUIRE(changes.count("petct"));
 	CHECK(((changes["petct"] == "a") || (changes["petct"] == "b")));
 }
+
+TEST_CASE("FraxinusSegmentations: a PET registration with overlapping lungs is accepted", "[unit][fraxinus]")
+{
+	typedef cx::FraxinusSegmentations S;
+	CHECK(S::evaluatePETRegistration(true, 0.8, true, false) == S::pcOK);
+	CHECK(S::evaluatePETRegistration(true, 0.8, false, true) == S::pcOK);
+}
+
+TEST_CASE("FraxinusSegmentations: a PET registration with too little lung overlap is run again only after a start with the lungs", "[unit][fraxinus]")
+{
+	typedef cx::FraxinusSegmentations S;
+	CHECK(S::evaluatePETRegistration(true, 0.2, true, false) == S::pcRETRY);
+	CHECK(S::evaluatePETRegistration(true, 0.2, false, false) == S::pcNOT_VERIFIED);
+	CHECK(S::evaluatePETRegistration(true, 0.2, false, true) == S::pcNOT_VERIFIED);
+}
+
+TEST_CASE("FraxinusSegmentations: a PET registration whose lung overlap is not measured is not verified, and not run again", "[unit][fraxinus]")
+{
+	typedef cx::FraxinusSegmentations S;
+	CHECK(S::evaluatePETRegistration(false, 0, true, false) == S::pcNOT_VERIFIED);
+}

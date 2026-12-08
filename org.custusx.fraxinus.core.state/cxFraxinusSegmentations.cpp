@@ -55,6 +55,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "cxMeshesFromLabelsFilter.h"
 #include "cxVolumeHelpers.h"
 #include "cxFileHelpers.h"
+#include "cxLungAlignment.h"
 
 namespace
 {
@@ -68,6 +69,8 @@ const int kMinSmallOrgans  = 2;
 const int kMinTumors       = 5;
 const int kMinLungLobes    = 5;
 const int kMinPET          = 5;
+const int kPETWaitInterval = 500; ///< ms between the checks that the first PET registration has ended, before the retry
+const int kMaxPETWaitTicks = 1200; ///< 10 minutes
 }
 
 namespace cx
@@ -707,22 +710,35 @@ void FraxinusSegmentations::performPETCTregistration()
 	//Setting Image Type to istPET_REGISTERED for new PET volume in ElastixManager::addNonlinearData()
 
 	this->placeUnderThoraxCT(PET_CTimage, mServices->patient()->getImage(imPET, istPET), CTimageCopy);
-	mServices->registration()->setFixedData(CTimageCopy);
-	mServices->registration()->setMovingData(PET_CTimage);
+	mPETRegistrationRetried = false;
+	this->startPETRegistration(true);
+}
 
+void FraxinusSegmentations::startPETRegistration(bool fromLungs)
+{
+	mServices->registration()->setFixedData(mServices->patient()->getImage(imCT, istCOPY));
+	mServices->registration()->setMovingData(mServices->patient()->getImage(imCT, istPET_CT));
 	this->setElastixParameters();
+	mElastixManager->getExecuter()->setStartFromLungs(fromLungs);
+	mPETRegistrationStart = QDateTime::currentDateTime();
+	this->runElastixSlot();
+}
 
-	runElastixSlot();
+std::map<QString, QString> FraxinusSegmentations::getParents() const
+{
+	std::map<QString, DataPtr> all = mServices->patient()->getDatas();
+	std::map<QString, QString> retval;
+	for (std::map<QString, DataPtr>::iterator iter = all.begin(); iter != all.end(); ++iter)
+	{
+		retval[iter->first] = iter->second->getParentSpace();
+	}
+	return retval;
 }
 
 void FraxinusSegmentations::placeUnderThoraxCT(ImagePtr petCt, ImagePtr pet, ImagePtr thoraxCt)
 {
 	std::map<QString, DataPtr> all = mServices->patient()->getDatas();
-	std::map<QString, QString> parents;
-	for (std::map<QString, DataPtr>::iterator iter = all.begin(); iter != all.end(); ++iter)
-	{
-		parents[iter->first] = iter->second->getParentSpace();
-	}
+	std::map<QString, QString> parents = this->getParents();
 	std::map<QString, QString> changes = findPetRegistrationParents(parents, petCt ? petCt->getUid() : QString(), pet ? pet->getUid() : QString(), thoraxCt ? thoraxCt->getUid() : QString());
 	std::vector<std::pair<QString, QString> > detachFirst;
 	for (std::map<QString, QString>::iterator iter = changes.begin(); iter != changes.end(); ++iter)
@@ -811,25 +827,145 @@ void FraxinusSegmentations::PETProgressTick()
 	bar->setValue(std::min(pauseAtPercentage, (int)(mPETProgressTicks * pauseAtPercentage / (kMinPET * 60.0))));
 }
 
+/** Runs after ElastixManager has registered the PET CT and added its deformed copy, as ElastixManager is connected first. */
 void FraxinusSegmentations::elastixFinishedSlot()
 {
 	mTimedAlgorithmProgressBar->detach(mElastixManager->getExecuter());
 	disconnect(mElastixManager->getExecuter().get(), &TimedBaseAlgorithm::finished, this, &FraxinusSegmentations::elastixFinishedSlot);
 
+	PET_CHECK check = this->checkPETRegistration();
+	if (check == pcRETRY)
+	{
+		if (!mPETWaitTimer)
+		{
+			mPETWaitTimer = new QTimer(this);
+			connect(mPETWaitTimer, &QTimer::timeout, this, &FraxinusSegmentations::retryPETRegistrationWhenDone);
+		}
+		mPETWaitTicks = 0;
+		mPETWaitTimer->start(kPETWaitInterval);
+	}
+	else
+	{
+		this->finishPETRegistration(check == pcOK);
+	}
+}
+
+FraxinusSegmentations::PET_CHECK FraxinusSegmentations::evaluatePETRegistration(bool measured, double overlap, bool startedFromLungs, bool retried)
+{
+	PET_CHECK retval = pcOK;
+	bool poor = !measured || (overlap < LungAlignment::mMinRegisteredOverlap);
+	if (poor && measured && startedFromLungs && !retried)
+	{
+		retval = pcRETRY;
+	}
+	else if (poor)
+	{
+		retval = pcNOT_VERIFIED;
+	}
+	return retval;
+}
+
+FraxinusSegmentations::PET_CHECK FraxinusSegmentations::checkPETRegistration()
+{
+	ImagePtr thoraxCt = mServices->patient()->getImage(imCT, istCOPY);
+	ImagePtr registeredPetCt = mElastixManager->getLastNonlinearImage();
+	mPETCTRegisteredUid = registeredPetCt ? registeredPetCt->getUid() : QString();
+	LungAlignment::Overlap overlap = LungAlignment::getOverlap(thoraxCt, registeredPetCt);
+	bool fromLungs = mElastixManager->getExecuter()->getStartedFromLungs();
+	if (overlap.measured)
+	{
+		report(QString("PET registration: %1% of the lungs of the PET CT and the thorax CT overlap (at least %2% expected), after a start with the %3")
+			   .arg(100 * overlap.getShare(), 0, 'f', 0).arg(100 * LungAlignment::mMinRegisteredOverlap, 0, 'f', 0).arg(fromLungs ? "lungs matched" : "volume centers matched"));
+	}
+	return evaluatePETRegistration(overlap.measured, overlap.getShare(), fromLungs, mPETRegistrationRetried);
+}
+
+/** Waits for Transformix and the move of the PET to end before the first registration is undone and run again. */
+void FraxinusSegmentations::retryPETRegistrationWhenDone()
+{
+	++mPETWaitTicks;
+	bool done = this->isPETRegistrationDone();
+	bool timedOut = mPETWaitTicks > kMaxPETWaitTicks;
+	if (done || timedOut)
+	{
+		mPETWaitTimer->stop();
+	}
+	if (done)
+	{
+		this->undoPETRegistration();
+		mPETRegistrationRetried = true;
+		reportWarning("PET registration: the lungs of the PET CT and the thorax CT overlap too little. Registering again, starting with the volume centers matched");
+		this->startPETRegistration(false);
+	}
+	else if (timedOut)
+	{
+		this->finishPETRegistration(false);
+	}
+}
+
+bool FraxinusSegmentations::isPETRegistrationDone() const
+{
+	ImagePtr pet = mServices->patient()->getImage(imPET, istPET);
+	bool petMoved = false;
+	std::vector<RegistrationTransform> registrations = pet ? pet->get_rMd_History()->getData() : std::vector<RegistrationTransform>();
+	for (const RegistrationTransform& registration : registrations)
+	{
+		petMoved = petMoved || (registration.mTimestamp > mPETRegistrationStart);
+	}
+	bool registeredPet = bool(mServices->patient()->getImage(imPET, istPET_REGISTERED));
+	return petMoved && registeredPet && !mElastixManager->getExecuter()->isRunning();
+}
+
+void FraxinusSegmentations::undoPETRegistration()
+{
+	ImagePtr registeredPet = mServices->patient()->getImage(imPET, istPET_REGISTERED);
+	QStringList registeredCopies = QStringList() << mPETCTRegisteredUid << (registeredPet ? registeredPet->getUid() : QString());
+	for (const QString& uid : registeredCopies)
+	{
+		if (mServices->patient()->getData(uid))
+		{
+			mServices->patient()->removeData(uid);
+		}
+	}
+	ImagePtr petCt = mServices->patient()->getImage(imCT, istPET_CT);
+	ImagePtr pet = mServices->patient()->getImage(imPET, istPET);
+	std::map<QString, DataPtr> all = mServices->patient()->getDatas();
+	std::map<QString, QString> parents = this->getParents();
+	for (std::map<QString, DataPtr>::iterator iter = all.begin(); iter != all.end(); ++iter)
+	{
+		bool belowPetCt = petCt && ElastixManager::isDescendant(parents, iter->first, petCt->getUid());
+		bool belowPet = pet && ElastixManager::isDescendant(parents, iter->first, pet->getUid());
+		if (belowPetCt || belowPet)
+		{
+			iter->second->get_rMd_History()->removeNewerThan(mPETRegistrationStart);
+		}
+	}
+}
+
+void FraxinusSegmentations::finishPETRegistration(bool verified)
+{
 	if (mPETProgressTimer)
 	{
 		mPETProgressTimer->stop();
 		delete mPETProgressTimer;
 		mPETProgressTimer = nullptr;
 	}
-	if (QProgressBar* bar = getProgressBar(lsPET_REGISTERED))
+	QProgressBar* bar = getProgressBar(lsPET_REGISTERED);
+	if (bar)
+	{
 		bar->setValue(100);
-
+		bar->setFormat(verified ? QString("%p%") : QString("Check the registration"));
+		bar->setToolTip(verified ? QString() : QString("The lungs of the PET CT and the thorax CT overlap too little after the registration. Check the PET before using it."));
+	}
 	if (DisplayTimerWidget* t = mTimerWidgets.value(lsPET_REGISTERED, nullptr))
+	{
 		t->stop();
-
-	ImagePtr CTimageCopy = mServices->patient()->getImage(imCT, istCOPY);
-	this->performPythonSegmentation(CTimageCopy);
+	}
+	if (!verified)
+	{
+		reportWarning("PET registration could not be verified: the lungs of the PET CT and the thorax CT overlap too little, or could not be compared. Check the PET before using it.");
+	}
+	this->performPythonSegmentation(mServices->patient()->getImage(imCT, istCOPY));
 }
 
 void FraxinusSegmentations::runPythonFilterSlot()
