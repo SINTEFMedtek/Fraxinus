@@ -14,7 +14,6 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include <vtkImageData.h>
 #include "cxMesh.h"
 #include "cxPatientModelService.h"
-#include "cxSettings.h"
 #include "cxLogger.h"
 #include "cxAirwayWallDetail.h"
 #include <QtConcurrent>
@@ -44,25 +43,6 @@ QString storedSourceFingerprint(vtkPolyDataPtr detailed)
 {
 	vtkStringArray* array = detailed ? vtkStringArray::SafeDownCast(detailed->GetFieldData()->GetAbstractArray(sourceFingerprintArrayName)) : nullptr;
 	return (array && array->GetNumberOfValues() > 0) ? QString::fromStdString(array->GetValue(0)) : QString();
-}
-
-AIRWAY_WALL_DEBUG_COLORING debugColoringFromSettings()
-{
-	QString value = settings()->value(FraxinusAirwayWalls::debugColoringSettingKey(), "none").toString().toLower();
-	AIRWAY_WALL_DEBUG_COLORING retval = awdcNONE;
-	if(value == "theta")
-	{
-		retval = awdcTHETA;
-	}
-	else if(value == "s")
-	{
-		retval = awdcS;
-	}
-	else if(value == "generation")
-	{
-		retval = awdcGENERATION;
-	}
-	return retval;
 }
 
 /// Sum of the colors of the airway walls, which are integers and survive saving and loading exactly
@@ -96,35 +76,7 @@ bool isSameFingerprint(const QStringList& a, const QStringList& b)
 	return retval;
 }
 
-double settingsValue(QString name, double defaultValue)
-{
-	return settings()->value("Fraxinus/airwayWall" + name, defaultValue).toDouble();
-}
-
-/// Parameters can be tuned in the settings file. Delete the detailed airway walls to recreate them.
-AirwayWallDetailParameters parametersFromSettings()
-{
-	AirwayWallDetailParameters retval;
-	retval.ringPitch = settingsValue("RingPitch", retval.ringPitch);
-	retval.ringWidth = settingsValue("RingWidth", retval.ringWidth);
-	retval.ringAmplitude = settingsValue("RingAmplitude", retval.ringAmplitude);
-	retval.membranousAngle = settingsValue("MembranousAngle", retval.membranousAngle);
-	retval.foldAmplitude = settingsValue("FoldAmplitude", retval.foldAmplitude);
-	retval.surfaceSmoothing = settingsValue("SurfaceSmoothing", retval.surfaceSmoothing);
-	retval.carinaSharpening = settingsValue("CarinaSharpening", retval.carinaSharpening);
-	retval.colorStrength = settingsValue("ColorStrength", retval.colorStrength);
-	retval.colorVariation = settingsValue("ColorVariation", retval.colorVariation);
-	retval.seed = static_cast<unsigned int>(settingsValue("Seed", retval.seed));
-	retval.debugColoring = debugColoringFromSettings();
-	return retval;
-}
 } // namespace
-
-/// Debug coloring of the detailed airway walls: none, theta, s or generation. Delete the detailed mesh to recreate it.
-QString FraxinusAirwayWalls::debugColoringSettingKey()
-{
-	return "Fraxinus/airwayWallDebugColoring";
-}
 
 MeshPtr FraxinusAirwayWalls::insertDetailedAirwayWalls(PatientModelServicePtr patient, MeshPtr airwayWalls, vtkPolyDataPtr detailedPolyData)
 {
@@ -298,7 +250,7 @@ void DetailedAirwayWallsBuilder::start(const Inputs& inputs)
 		volume_rMd = volume->get_rMd();
 	}
 	Transform3D rMd = inputs.airwayWalls_rMd;
-	AirwayWallDetailParameters parameters = parametersFromSettings();
+	AirwayWallDetailParameters parameters;
 	mCancel.reset(new std::atomic<bool>(false)); // a cancelled earlier build doesn't cancel this one
 	std::shared_ptr<std::atomic<bool> > cancel = mCancel;
 
