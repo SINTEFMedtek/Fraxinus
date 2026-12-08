@@ -247,8 +247,26 @@ TEST_CASE("FraxinusSegmentations: a PET registration with too little lung overla
 	CHECK(S::evaluatePETRegistration(true, 0.2, false, true) == S::pcNOT_VERIFIED);
 }
 
-TEST_CASE("FraxinusSegmentations: a PET registration whose lung overlap is not measured is not verified, and not run again", "[unit][fraxinus]")
+TEST_CASE("FraxinusSegmentations: a PET registration whose lung overlap is not measured is run again after a start with the lungs, else not verified", "[unit][fraxinus]")
 {
 	typedef cx::FraxinusSegmentations S;
-	CHECK(S::evaluatePETRegistration(false, 0, true, false) == S::pcNOT_VERIFIED);
+	CHECK(S::evaluatePETRegistration(false, 0, true, false) == S::pcRETRY);
+	CHECK(S::evaluatePETRegistration(false, 0, false, false) == S::pcNOT_VERIFIED);
+	CHECK(S::evaluatePETRegistration(false, 0, true, true) == S::pcNOT_VERIFIED);
+}
+
+TEST_CASE("FraxinusSegmentations: the second PET registration is kept only if its lungs overlap more", "[unit][fraxinus]")
+{
+	typedef cx::FraxinusSegmentations S;
+	CHECK(S::keepSecondPETRegistration(true, 0.3, true, 0.8));
+	CHECK_FALSE(S::keepSecondPETRegistration(true, 0.4, true, 0.2));
+	CHECK_FALSE(S::keepSecondPETRegistration(true, 0.4, true, 0.4));
+}
+
+TEST_CASE("FraxinusSegmentations: a measured PET registration is kept over one that is not measured", "[unit][fraxinus]")
+{
+	typedef cx::FraxinusSegmentations S;
+	CHECK(S::keepSecondPETRegistration(false, 0, true, 0.1));
+	CHECK_FALSE(S::keepSecondPETRegistration(true, 0.1, false, 0));
+	CHECK_FALSE(S::keepSecondPETRegistration(false, 0, false, 0));
 }

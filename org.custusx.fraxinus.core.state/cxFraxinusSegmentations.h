@@ -15,6 +15,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 #include "org_custusx_fraxinus_core_state_Export.h"
 #include <memory>
 #include <map>
+#include <functional>
 
 #include <QDialog>
 #include <QCheckBox>
@@ -68,6 +69,7 @@ public:
 	static std::vector<QString> getLobeNameFromPositions(std::vector<Vector3D> positions_r, CoreServicesPtr services);
 	static std::map<QString, QString> findPetRegistrationParents(std::map<QString, QString> parents, QString petCt, QString pet, QString thoraxCt); ///< New parents (uid to parent) that let the PET CT and PET move alone under the top volume of the thorax CT
 	static PET_CHECK evaluatePETRegistration(bool measured, double overlap, bool startedFromLungs, bool retried); ///< overlap: share [0-1] of the lungs of the PET CT and the thorax CT that overlap after the registration
+	static bool keepSecondPETRegistration(bool firstMeasured, double firstOverlap, bool secondMeasured, double secondOverlap); ///< The second, from the volume centers, only if its overlap is measured and larger
 
 signals:
 	void segmentationFinished();
@@ -124,13 +126,27 @@ private slots:
 	void onScriptOutput(const QString& line);
 	void centerlineProgressTick();
 	void PETProgressTick();
-	void retryPETRegistrationWhenDone();
+	void PETWaitTick();
 
 private:
+	struct PETRun
+	{
+		QDateTime start;
+		QStringList copies; ///< uids of the deformed PET CT and PET made by the run
+		bool measured = false;
+		double overlap = 0; ///< Share [0-1] of the lungs of the PET CT and the thorax CT that overlap
+	};
 	void startPETRegistration(bool fromLungs);
-	PET_CHECK checkPETRegistration();
-	bool isPETRegistrationDone() const; ///< Transformix has made the registered PET, and the PET is moved
-	void undoPETRegistration(); ///< Removes the registered copies, and the registrations of the PET CT and PET since the start
+	PETRun& getCurrentPETRun();
+	static QString describeOverlap(const PETRun& run);
+	void measurePETRegistration(PETRun* run);
+	void addLastPETCopy(PETRun* run);
+	void waitForPETRegistrationToEnd(std::function<void()> then);
+	void startSecondPETRegistration();
+	void decideBetweenPETRegistrations();
+	void keepFirstPETRegistration();
+	void removeCopies(const QStringList& uids);
+	void undoPETRegistration(const PETRun& run);
 	void finishPETRegistration(bool verified);
 	std::map<QString, QString> getParents() const; ///< uid to parent space of all data
 	void resetProcessingInfoState();
@@ -185,11 +201,15 @@ private:
 	int mCenterlineProgressTicks = 0;
 	QTimer* mPETProgressTimer = nullptr;
 	int mPETProgressTicks = 0;
-	QDateTime mPETRegistrationStart;
 	bool mPETRegistrationRetried = false;
-	QString mPETCTRegisteredUid; ///< The PET CT deformed by the registration
+	QString mPETCTUid; ///< The PET CT being registered, as its deformed copies get the same image type
+	QString mPETUid;
+	PETRun mFirstPETRun; ///< Started with the lungs matched
+	PETRun mSecondPETRun; ///< Started with the volume centers matched, if the first overlapped too little
+	std::function<void()> mAfterPETWait;
 	QTimer* mPETWaitTimer = nullptr;
 	int mPETWaitTicks = 0;
+	int mPETIdleTicks = 0; ///< Checks in a row without Elastix or Transformix running
 };
 }//cx
 #endif // CXFRAXINUSSEGMENTATIONS_H
