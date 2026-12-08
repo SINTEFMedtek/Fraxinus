@@ -14,6 +14,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 
 #include "org_custusx_fraxinus_core_state_Export.h"
 #include <memory>
+#include <map>
 
 #include <QDialog>
 #include <QCheckBox>
@@ -57,6 +58,7 @@ public:
 	void checkIfSegmentationSucceeded();
 	void close();
 	static std::vector<QString> getLobeNameFromPositions(std::vector<Vector3D> positions_r, CoreServicesPtr services);
+	static std::map<QString, QString> findPetRegistrationParents(std::map<QString, QString> parents, QString petCt, QString pet, QString thoraxCt); ///< New parents (uid to parent) that let the PET CT and PET move alone under the top volume of the thorax CT
 
 signals:
 	void segmentationFinished();

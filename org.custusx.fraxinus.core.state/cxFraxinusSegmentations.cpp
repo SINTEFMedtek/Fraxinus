@@ -718,23 +718,60 @@ void FraxinusSegmentations::performPETCTregistration()
 void FraxinusSegmentations::placeUnderThoraxCT(ImagePtr petCt, ImagePtr pet, ImagePtr thoraxCt)
 {
 	std::map<QString, DataPtr> all = mServices->patient()->getDatas();
-	QStringList petUids = QStringList() << (petCt ? petCt->getUid() : QString()) << (pet ? pet->getUid() : QString());
-	QString uid = thoraxCt ? thoraxCt->getUid() : QString();
-	for (unsigned step = 0; petCt && all.count(uid) && (step < all.size()) && all.count(all[uid]->getParentSpace()); ++step)
+	std::map<QString, QString> parents;
+	for (std::map<QString, DataPtr>::iterator iter = all.begin(); iter != all.end(); ++iter)
 	{
-		if (petUids.contains(all[uid]->getParentSpace()))
+		parents[iter->first] = iter->second->getParentSpace();
+	}
+	std::map<QString, QString> changes = findPetRegistrationParents(parents, petCt ? petCt->getUid() : QString(), pet ? pet->getUid() : QString(), thoraxCt ? thoraxCt->getUid() : QString());
+	std::vector<std::pair<QString, QString> > detachFirst;
+	for (std::map<QString, QString>::iterator iter = changes.begin(); iter != changes.end(); ++iter)
+	{
+		if (iter->second.isEmpty())
 		{
-			all[uid]->get_rMd_History()->setParentSpace("");
+			detachFirst.push_back(*iter);
+		}
+	}
+	for (std::map<QString, QString>::iterator iter = changes.begin(); iter != changes.end(); ++iter)
+	{
+		if (!iter->second.isEmpty())
+		{
+			detachFirst.push_back(*iter);
+		}
+	}
+	for (const std::pair<QString, QString>& change : detachFirst)
+	{
+		std::map<QString, DataPtr>::iterator data = all.find(change.first);
+		if (data != all.end())
+		{
+			data->second->get_rMd_History()->setParentSpace(change.second);
+		}
+	}
+}
+
+std::map<QString, QString> FraxinusSegmentations::findPetRegistrationParents(std::map<QString, QString> parents, QString petCt, QString pet, QString thoraxCt)
+{
+	std::map<QString, QString> retval;
+	QStringList petUids = QStringList() << petCt << pet;
+	bool hasPetCt = !petCt.isEmpty() && parents.count(petCt);
+	QString uid = thoraxCt;
+	for (unsigned step = 0; hasPetCt && parents.count(uid) && (step < parents.size()) && parents.count(parents[uid]); ++step)
+	{
+		if (petUids.contains(parents[uid]) || ElastixManager::isDescendant(parents, parents[uid], petCt))
+		{
+			parents[uid] = "";
+			retval[uid] = "";
 		}
 		else
 		{
-			uid = all[uid]->getParentSpace();
+			uid = parents[uid];
 		}
 	}
-	if (petCt && all.count(uid) && !petUids.contains(uid))
+	if (hasPetCt && parents.count(uid) && !petUids.contains(uid) && !ElastixManager::isDescendant(parents, uid, petCt))
 	{
-		petCt->get_rMd_History()->setParentSpace(uid);
+		retval[petCt] = uid;
 	}
+	return retval;
 }
 
 void FraxinusSegmentations::setElastixParameters()

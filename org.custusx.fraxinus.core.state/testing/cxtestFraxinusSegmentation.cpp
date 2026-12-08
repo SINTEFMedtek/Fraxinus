@@ -178,3 +178,56 @@ TEST_CASE("FraxinusSegmentations: convertToReadableString", "[unit]")
 	}
 
 }
+
+TEST_CASE("FraxinusSegmentations: the PET CT is placed under the top volume of the thorax CT", "[unit][fraxinus]")
+{
+	std::map<QString, QString> parents = {{"ct", ""}, {"crop", "ct"}, {"petct", ""}, {"pet", "petct"}};
+	std::map<QString, QString> changes = cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "pet", "crop");
+	std::map<QString, QString> expected = {{"petct", "ct"}};
+	CHECK(changes == expected);
+}
+
+TEST_CASE("FraxinusSegmentations: a thorax CT under the PET CT is taken out of it before the registration", "[unit][fraxinus]")
+{
+	std::map<QString, QString> parents = {{"ct", "petct"}, {"petct", ""}, {"pet", "petct"}};
+	std::map<QString, QString> changes = cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "pet", "ct");
+	std::map<QString, QString> expected = {{"ct", ""}, {"petct", "ct"}};
+	CHECK(changes == expected);
+
+	parents = {{"ct", "pet"}, {"petct", ""}, {"pet", "petct"}};
+	changes = cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "pet", "ct");
+	CHECK(changes == expected);
+}
+
+TEST_CASE("FraxinusSegmentations: the PET CT is placed under a registration frame above the thorax CT", "[unit][fraxinus]")
+{
+	std::map<QString, QString> parents = {{"ct", "frame_1"}, {"petct", ""}, {"pet", "petct"}};
+	std::map<QString, QString> changes = cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "pet", "ct");
+	std::map<QString, QString> expected = {{"petct", "ct"}};
+	CHECK(changes == expected);
+}
+
+TEST_CASE("FraxinusSegmentations: the PET CT is placed also without a PET, and nothing changes without a PET CT", "[unit][fraxinus]")
+{
+	std::map<QString, QString> parents = {{"ct", ""}, {"petct", ""}};
+	std::map<QString, QString> expected = {{"petct", "ct"}};
+	CHECK(cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "", "ct") == expected);
+	CHECK(cx::FraxinusSegmentations::findPetRegistrationParents(parents, "", "", "ct").empty());
+	CHECK(cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "", "").empty());
+}
+
+TEST_CASE("FraxinusSegmentations: a thorax CT under a crop of the PET CT is taken out of it", "[unit][fraxinus]")
+{
+	std::map<QString, QString> parents = {{"ct", "petcrop"}, {"petcrop", "petct"}, {"petct", ""}, {"pet", "petct"}};
+	std::map<QString, QString> changes = cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "pet", "ct");
+	std::map<QString, QString> expected = {{"ct", ""}, {"petct", "ct"}};
+	CHECK(changes == expected);
+}
+
+TEST_CASE("FraxinusSegmentations: the PET CT placing ends in a cyclic parent graph", "[unit][fraxinus]")
+{
+	std::map<QString, QString> parents = {{"a", "b"}, {"b", "a"}, {"petct", ""}, {"pet", "petct"}};
+	std::map<QString, QString> changes = cx::FraxinusSegmentations::findPetRegistrationParents(parents, "petct", "pet", "a");
+	REQUIRE(changes.count("petct"));
+	CHECK(((changes["petct"] == "a") || (changes["petct"] == "b")));
+}
