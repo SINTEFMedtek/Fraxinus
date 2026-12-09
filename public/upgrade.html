@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<HEAD>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraxinus - Upgrading a laptop from Ubuntu 20.04</title>
+<link rel="icon" type="image/png" href="Fraxinus.png">
+<style>
+	* {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	body {
+		font-family: Arial, Helvetica, sans-serif;
+		font-size: 14px;
+		color: #333;
+		background: #f0f2f5;
+	}
+
+	/* Header */
+	#header {
+		background: #ffffff;
+		border-bottom: 3px solid #1a3560;
+		padding: 0;
+	}
+
+	#header-inner {
+		max-width: 960px;
+		margin: 0 auto;
+		padding: 12px 20px;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+
+	#header img.logo-icon {
+		height: 64px;
+		display: block;
+	}
+
+	#header-text h1 {
+		font-size: 28px;
+		font-weight: bold;
+		color: #1a3560;
+		letter-spacing: 1px;
+	}
+
+	#header-text p {
+		font-size: 13px;
+		color: #4a6ea8;
+		margin-top: 3px;
+	}
+
+	/* Navigation */
+	#nav {
+		background: #1a3560;
+	}
+
+	#nav ul {
+		max-width: 960px;
+		margin: 0 auto;
+		padding: 0 20px;
+		list-style: none;
+		display: flex;
+	}
+
+	#nav ul li a {
+		display: block;
+		padding: 12px 20px;
+		color: #b8ccee;
+		text-decoration: none;
+		font-size: 14px;
+		font-weight: bold;
+		transition: background 0.2s, color 0.2s;
+	}
+
+	#nav ul li a:hover,
+	#nav ul li a.active {
+		background: #112246;
+		color: #ffffff;
+	}
+
+	/* Content */
+	#wrapper {
+		max-width: 960px;
+		margin: 0 auto;
+		padding: 20px;
+	}
+
+	/* Tab panels */
+	.tab-panel {
+		display: none;
+		background: white;
+		border: 1px solid #c8d4e8;
+		padding: 30px;
+		line-height: 1.7;
+	}
+
+	.tab-panel.active {
+		display: block;
+	}
+
+	.tab-panel h2 {
+		font-size: 22px;
+		color: #1a3560;
+		margin-bottom: 16px;
+		padding-bottom: 8px;
+		border-bottom: 2px solid #4a6ea8;
+	}
+
+	.tab-panel h3 {
+		font-size: 17px;
+		color: #4a6ea8;
+		margin-top: 24px;
+		margin-bottom: 10px;
+	}
+
+	.tab-panel h4 {
+		font-size: 15px;
+		color: #1a3560;
+		margin-top: 18px;
+		margin-bottom: 8px;
+	}
+
+	.tab-panel p {
+		margin-bottom: 14px;
+		color: #444;
+	}
+
+	.tab-panel ul {
+		margin: 10px 0 14px 24px;
+		color: #444;
+	}
+
+	.tab-panel ul li {
+		margin-bottom: 6px;
+	}
+
+	.tab-panel a {
+		color: #1a3560;
+		text-decoration: none;
+	}
+
+	.tab-panel a:hover {
+		text-decoration: underline;
+	}
+
+	/* Disclaimer box */
+	.disclaimer {
+		background: #fff8e1;
+		border-left: 4px solid #f0a500;
+		padding: 12px 16px;
+		margin: 20px 0;
+		font-style: italic;
+		color: #555;
+	}
+
+	/* Documentation cards */
+	.doc-cards {
+		display: flex;
+		gap: 20px;
+		margin-top: 20px;
+		flex-wrap: wrap;
+	}
+
+	.doc-card {
+		flex: 1;
+		min-width: 200px;
+		border: 1px solid #4a6ea8;
+		padding: 24px 20px;
+		text-align: center;
+		background: #eef1f8;
+		border-radius: 4px;
+		transition: background 0.2s;
+	}
+
+	.doc-card:hover {
+		background: #d8e2f4;
+	}
+
+	.doc-card a {
+		display: block;
+		font-size: 16px;
+		font-weight: bold;
+		color: #1a3560;
+		text-decoration: none;
+	}
+
+	.doc-card p {
+		margin-top: 8px;
+		font-size: 13px;
+		color: #555;
+	}
+
+	/* Contact section */
+	.contact-block {
+		background: #eef1f8;
+		border: 1px solid #b0bedd;
+		padding: 20px 24px;
+		margin-top: 16px;
+		border-radius: 4px;
+	}
+
+	.contact-block p {
+		margin-bottom: 6px;
+	}
+
+	/* Downloads section */
+	.download-box {
+		background: #eef1f8;
+		border: 1px solid #4a6ea8;
+		border-radius: 4px;
+		padding: 28px 24px;
+		margin-top: 20px;
+		text-align: center;
+	}
+
+	.download-box p {
+		margin-bottom: 20px;
+		font-size: 15px;
+	}
+
+	.download-btn {
+		display: inline-block;
+		background: #1a3560;
+		color: #ffffff !important;
+		text-decoration: none !important;
+		padding: 12px 32px;
+		font-size: 15px;
+		font-weight: bold;
+		border-radius: 4px;
+		transition: background 0.2s;
+	}
+
+	.download-btn:hover {
+		background: #112246 !important;
+	}
+
+	/* Citation block */
+	.citation {
+		margin-left: 1.5em;
+		border-left: 3px solid #4a6ea8;
+		padding-left: 1em;
+		color: #333;
+	}
+
+	/* Workflow screenshots */
+	.workflow-figure {
+		margin: 14px 0 24px 0;
+	}
+
+	.workflow-img {
+		display: block;
+		width: 100%;
+		border: 1px solid #c8d4e8;
+		border-radius: 3px 3px 0 0;
+		box-shadow: 0 2px 6px rgba(0,0,0,0.10);
+	}
+
+	.workflow-caption {
+		display: block;
+		background: #eef1f8;
+		border: 1px solid #c8d4e8;
+		border-top: none;
+		border-radius: 0 0 3px 3px;
+		padding: 6px 12px;
+		font-size: 12px;
+		color: #555;
+		font-style: italic;
+	}
+
+	pre {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.code-block {
+		position: relative;
+	}
+
+	.code-block pre {
+		padding-right: 72px !important; /* room for the copy button */
+	}
+
+	.copy-btn {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		background: #ffffff;
+		color: #1a3560;
+		border: 1px solid #c8d4e8;
+		border-radius: 3px;
+		padding: 3px 10px;
+		font-size: 12px;
+		cursor: pointer;
+	}
+
+	.copy-btn:hover {
+		background: #4a6ea8;
+		border-color: #4a6ea8;
+		color: #ffffff;
+	}
+
+	.step-title {
+		margin-bottom: 4px !important;
+	}
+
+	.step-icon {
+		width: 28px;
+		height: 28px;
+		vertical-align: middle;
+		margin-left: 6px;
+	}
+
+	.inline-icon {
+		width: 18px;
+		height: 18px;
+		vertical-align: text-bottom;
+	}
+
+	.tip {
+		background: #eef1f8;
+		border-left: 4px solid #4a6ea8;
+		border-radius: 3px;
+		padding: 8px 12px;
+		margin: 12px 0;
+	}
+
+	/* Footer */
+	#footer {
+		background: #1a3560;
+		color: #8aa8d8;
+		text-align: center;
+		padding: 14px;
+		font-size: 12px;
+		margin-top: 20px;
+	}
+
+	/* Upgrade guide */
+	.guide table {
+		border-collapse: collapse;
+		margin: 12px 0 18px 0;
+		width: 100%;
+	}
+
+	.guide th,
+	.guide td {
+		border: 1px solid #c8d4e8;
+		padding: 7px 10px;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.guide th {
+		background: #eef1f8;
+		color: #1a3560;
+	}
+
+	.guide ol {
+		margin: 8px 0 14px 22px;
+		line-height: 1.7;
+	}
+
+	.guide ol li {
+		margin-bottom: 4px;
+	}
+
+	.important {
+		background: #fff4e5;
+		border-left: 4px solid #d9822b;
+		padding: 10px 14px;
+		margin: 14px 0;
+	}
+
+	/* A drawing of the blue MOK management screen */
+	.mok-screen {
+		background: #1c3fa8;
+		color: #ffffff;
+		font-family: "Courier New", Courier, monospace;
+		font-size: 14px;
+		padding: 18px 24px;
+		margin: 12px 0 6px 0;
+		max-width: 520px;
+		border: 1px solid #0d2266;
+		line-height: 1.8;
+	}
+
+	.mok-screen .mok-title {
+		text-align: center;
+		margin-bottom: 10px;
+	}
+
+	.mok-screen .mok-selected {
+		background: #ffffff;
+		color: #1c3fa8;
+		padding: 0 6px;
+	}
+
+	.mok-caption {
+		font-size: 12px;
+		color: #555;
+		font-style: italic;
+		margin-bottom: 14px;
+	}
+</style>
+</HEAD>
+<BODY>
+
+<div id="header">
+	<div id="header-inner">
+		<img class="logo-icon" src="Fraxinus.png" alt="Fraxinus logo">
+		<div id="header-text">
+			<h1>Fraxinus</h1>
+			<p>An Open Source Research Platform for Image-Guided Bronchoscopy</p>
+		</div>
+	</div>
+</div>
+
+<div id="nav">
+	<ul>
+		<li><a href="index.html">Home</a></li>
+		<li><a href="index.html#installation">Installation</a></li>
+		<li><a href="upgrade.html" class="active">Upgrade from Ubuntu 20.04</a></li>
+	</ul>
+</div>
+
+<div id="wrapper">
+	<div class="tab-panel active guide">
+		<h2>Upgrading a Fraxinus laptop from Ubuntu 20.04 to 22.04</h2>
+		<p>
+			The new version of Fraxinus needs Ubuntu 22.04 or newer. If your Fraxinus laptop has
+			Ubuntu 20.04, an upgrade script upgrades Ubuntu and installs Fraxinus for you.
+		</p>
+		<p>
+			It takes 2 to 3 hours in total, but most of the time the computer works on its own. The
+			computer restarts several times. Look at the screen now and then, because it sometimes
+			waits for an answer from you.
+		</p>
+
+		<h3>Before you start</h3>
+		<ul>
+			<li>Connect the computer to power, and to the internet (a cable is best).</li>
+			<li>Do not close the lid while the upgrade runs.</li>
+			<li>
+				If you have patient data in Fraxinus that you must keep, copy the folder
+				<code>Fraxinus</code> in your Home folder to an external disk. The upgrade does not
+				delete patient data, but an upgrade of Ubuntu can go wrong in rare cases.
+			</li>
+			<li>Have a pen and paper, and a phone with a camera, ready.</li>
+		</ul>
+
+		<h3>Run the upgrade script</h3>
+		<ol>
+			<li>Open <strong>Terminal</strong> with <strong>Ctrl+Alt+T</strong>.</li>
+			<li>Click <strong>Copy</strong> on the line below.</li>
+			<li>
+				Paste it into the terminal with <strong>Ctrl+Shift+V</strong> (Ctrl+V does not work
+				in the terminal), and press <strong>Enter</strong>.
+			</li>
+		</ol>
+		<pre style="background:#eef1f8;border:1px solid #c8d4e8;padding:12px 16px;margin:12px 0;font-size:13px;">bash &lt;(wget -qO- https://custusx.pages.sintef.no/fraxinus/upgrade.sh)</pre>
+		<p class="tip">
+			<strong>Run the same line again after every restart.</strong> Each time, the script finds
+			out how far the computer has come and does the next step. At the end it always tells you
+			what to do next. It is safe to run the line again at any time, also after an error.
+		</p>
+		<p>
+			The script asks for your password (the one you log in with). Nothing is shown on the
+			screen while you type it. Type it and press Enter.
+		</p>
+		<p>The script does these steps, with a restart between most of them:</p>
+		<ol>
+			<li>Installs all updates for Ubuntu 20.04, and makes room for the upgrade.</li>
+			<li>Upgrades to Ubuntu 22.04 (1 to 2 hours, with a few questions, see below).</li>
+			<li>Makes sure the NVIDIA graphics driver works.</li>
+			<li>Installs Fraxinus.</li>
+		</ol>
+		<p class="important">
+			Some steps take 15 minutes or more without new text on the screen. Do not close the
+			window and do not turn off the computer while the script runs.
+		</p>
+
+		<h3>The blue screen at startup</h3>
+		<p>
+			On most Fraxinus laptops, the graphics driver only works after its key has been accepted
+			in a blue screen when the computer starts. When this is needed, the script first asks you
+			to make a one-time password:
+		</p>
+		<ul>
+			<li>Use only digits (0&ndash;9), at least 8 of them, for example <code>12345678</code>.</li>
+			<li>Write it down. You need it once, in the blue screen.</li>
+		</ul>
+		<p>Then the computer restarts, and this screen comes:</p>
+		<div class="mok-screen">
+			<div class="mok-title">Perform MOK management</div>
+			<div><span class="mok-selected">Continue boot</span></div>
+			<div>Enroll MOK</div>
+			<div>Enroll key from disk</div>
+			<div>Enroll hash from disk</div>
+		</div>
+		<div class="mok-caption">The blue "Perform MOK management" screen (drawing).</div>
+		<p class="important">
+			<strong>It waits only about 10 seconds</strong>, so watch the screen while the computer
+			starts. The mouse does not work here: use the arrow keys and Enter.
+		</p>
+		<ol>
+			<li>Press any key when the blue screen comes.</li>
+			<li>Choose <strong>Enroll MOK</strong> and press Enter.</li>
+			<li>Choose <strong>Continue</strong> and press Enter.</li>
+			<li>Choose <strong>Yes</strong> and press Enter.</li>
+			<li>Type the one-time password (nothing is shown) and press Enter.</li>
+			<li>Choose <strong>Reboot</strong> and press Enter.</li>
+		</ol>
+		<p>
+			If you miss the blue screen, the computer starts as usual. Run the line again: the script
+			sees this, and shows you how to try again.
+		</p>
+
+		<h3>Questions during the upgrade to Ubuntu 22.04</h3>
+		<p>The upgrade stops a few times to ask a question. Answer like this:</p>
+		<table>
+			<tr><th>The question</th><th>Your answer</th></tr>
+			<tr><td>Questions that end with <code>Continue [yN]</code> or similar</td><td>Type <strong>y</strong> and press Enter</td></tr>
+			<tr><td>Restart services during package upgrades without asking?</td><td>Choose <strong>Yes</strong></td></tr>
+			<tr><td><strong>Configuration file <code>'/etc/initramfs-tools/initramfs.conf'</code></strong></td><td>Press <strong>Enter</strong> (= N, keep your version). This is important: otherwise there may be too little space for later updates.</td></tr>
+			<tr><td>Other questions about configuration files</td><td>Press <strong>Enter</strong></td></tr>
+			<tr><td><code>Restart required</code> at the end</td><td>Type <strong>y</strong> and press Enter</td></tr>
+		</table>
+		<p>The script shows this table before the upgrade starts. Take a photo of it with your phone.</p>
+
+		<h3>When it is done</h3>
+		<p>
+			Start Fraxinus by double-clicking the Fraxinus icon on the desktop. If nothing happens, run
+			this in a terminal:
+		</p>
+		<pre style="background:#eef1f8;border:1px solid #c8d4e8;padding:12px 16px;margin:12px 0;font-size:13px;">cd ~/Fraxinus/Fraxinus/bin &amp;&amp; ./Fraxinus</pre>
+		<p>
+			Later, Ubuntu may offer to upgrade to Ubuntu 24.04. <strong>Say no</strong>, and contact us
+			first.
+		</p>
+
+		<h3>Troubleshooting</h3>
+		<table>
+			<tr><th>What happened</th><th>What to do</th></tr>
+			<tr><td>The window was closed, or the computer was turned off, while the script ran</td><td>Start the computer and run the line again. The script repairs an interrupted installation of updates.</td></tr>
+			<tr><td>"Ubuntu is installing updates in the background"</td><td>Wait. The script continues by itself when Ubuntu is finished (up to 15 minutes).</td></tr>
+			<tr><td>The blue screen was missed</td><td>Run the line again, and follow the steps it shows.</td></tr>
+			<tr><td>"Not enough free space"</td><td>Follow the message. Do not start the upgrade yourself.</td></tr>
+			<tr><td>A window says "System program problem detected"</td><td>Click <strong>Don't send</strong>, and continue.</td></tr>
+			<tr><td>"Something went wrong"</td><td>Send the log file to us (see below).</td></tr>
+			<tr><td>The terminal says <code>No such file or directory</code> or <code>substitution failed</code> right away</td><td>The line was not copied correctly. Click Copy above and paste it again.</td></tr>
+		</table>
+
+		<div class="contact-block">
+			<p>
+				<strong>Need help?</strong> Send the log file to Erlend Hofstad, SINTEF
+				(<a href="mailto:erlend.hofstad@sintef.no">erlend.hofstad@sintef.no</a>). The log files
+				are in the folder <code>Fraxinus/upgrade_logs</code> in your Home folder. The script
+				shows the name of the file at the end. A photo of the screen also helps.
+			</p>
+		</div>
+
+		<div class="disclaimer">
+			Fraxinus is a research tool: It is not intended for normal clinical use, and is not FDA nor CE approved.
+		</div>
+	</div>
+</div><!-- /wrapper -->
+
+<div id="footer">
+	&copy; SINTEF &mdash; Fraxinus is a research tool and is not intended for normal clinical use.
+</div>
+
+<script>
+	function copyText(text) {
+		if (navigator.clipboard && window.isSecureContext)
+			return navigator.clipboard.writeText(text);
+		// Fallback for pages opened as a local file or in older browsers
+		var area = document.createElement('textarea');
+		area.value = text;
+		area.style.position = 'fixed';
+		area.style.opacity = '0';
+		document.body.appendChild(area);
+		area.select();
+		var ok = document.execCommand('copy');
+		document.body.removeChild(area);
+		return ok ? Promise.resolve() : Promise.reject();
+	}
+
+	// Add a copy button to every code box
+	document.querySelectorAll('pre').forEach(function(pre) {
+		var wrapper = document.createElement('div');
+		wrapper.className = 'code-block';
+		pre.parentNode.insertBefore(wrapper, pre);
+		wrapper.appendChild(pre);
+
+		var button = document.createElement('button');
+		button.className = 'copy-btn';
+		button.type = 'button';
+		button.textContent = 'Copy';
+		button.addEventListener('click', function() {
+			copyText(pre.textContent).then(function() {
+				button.textContent = 'Copied!';
+			}, function() {
+				button.textContent = 'Failed';
+			});
+			setTimeout(function() { button.textContent = 'Copy'; }, 1500);
+		});
+		wrapper.appendChild(button);
+	});
+</script>
+
+</BODY>
+</HTML>

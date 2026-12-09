@@ -12,6 +12,7 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 
 | Key | Summary | Release Note |
 |---|---|---|
+| [Fraxinus#58](https://gitlab.sintef.no/custusx/fraxinus/-/issues/58) | Upgrade script for Ubuntu 20.04 laptops | A Fraxinus laptop on Ubuntu 20.04 is upgraded to Ubuntu 22.04 and Fraxinus is installed by running one line in a terminal again after each restart. The script installs the updates, makes room in /boot, guides the user through the release upgrade and the Secure Boot key for the NVIDIA driver, and checks that the driver works before it installs Fraxinus. A new page on the website, linked from Installation, describes the upgrade. |
 | [Fraxinus#53](https://gitlab.sintef.no/custusx/fraxinus/-/issues/53) | Turn arrows in the virtual bronchoscopy | The virtual bronchoscopy shows GPS-style turn arrows toward the target instead of route lines, and no longer shows the full centerline tree. |
 | [Fraxinus#51](https://gitlab.sintef.no/custusx/fraxinus/-/issues/51) | Bronchoscope-like virtual bronchoscopy | The virtual bronchoscopy uses a 110 degree view angle, and its light adjusts to the airway size like a bronchoscope's auto-exposure, with distant branches darker. The navigation step uses the same fly-through camera style. |
 | [Fraxinus#49](https://gitlab.sintef.no/custusx/fraxinus/-/issues/49) | Airway radius along the centerline | The airway radius is stored for each point of the airway centerline, also for existing patients. |
