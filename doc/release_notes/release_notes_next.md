@@ -12,6 +12,9 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 
 | Key | Summary | Release Note |
 |---|---|---|
+| [Fraxinus#54](https://gitlab.sintef.no/custusx/fraxinus/-/issues/54) | Airway walls with cartilage rings | The virtual bronchoscopy shows the airway walls with cartilage rings and sharper carinas. The detailed walls are made in the background when the airway walls are added or changed; until then the plain airway walls are shown. |
+| [Fraxinus#55](https://gitlab.sintef.no/custusx/fraxinus/-/issues/55) | Blood vessels and mucosa on the airway walls | The airway walls in the virtual bronchoscopy show blood vessels, a fine mucosa relief and wet highlights. |
+| [Fraxinus#56](https://gitlab.sintef.no/custusx/fraxinus/-/issues/56) | Darker distant airways | Distant airways in the virtual bronchoscopy are darker, as in real bronchoscopy, and the carina ridges are brighter. PET is no longer shown in the fly-through view of the virtual bronchoscopy and navigation steps, as it gives no depth cues there; it is still shown in the other views. |
 | [Fraxinus#53](https://gitlab.sintef.no/custusx/fraxinus/-/issues/53) | Turn arrows in the virtual bronchoscopy | The virtual bronchoscopy shows GPS-style turn arrows toward the target instead of route lines, and no longer shows the full centerline tree. |
 | [Fraxinus#51](https://gitlab.sintef.no/custusx/fraxinus/-/issues/51) | Bronchoscope-like virtual bronchoscopy | The virtual bronchoscopy uses a 110 degree view angle, and its light adjusts to the airway size like a bronchoscope's auto-exposure, with distant branches darker. The navigation step uses the same fly-through camera style. |
 | [Fraxinus#49](https://gitlab.sintef.no/custusx/fraxinus/-/issues/49) | Airway radius along the centerline | The airway radius is stored for each point of the airway centerline, also for existing patients. |
