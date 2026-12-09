@@ -126,8 +126,9 @@ test-ubuntu24:
 # installer installs the rest. DESKTOP_PACKAGES must not get Qt's own
 # dependencies (libmd4c0, libdouble-conversion3, libpcre2-16-0,
 # libxkbcommon-x11-0): when this job finds one missing, it belongs in the
-# installer's apt-get line. The 22.04 names also work on 24.04, where the
-# renamed (t64) packages provide them.
+# installer's apt-get line. The list has the 22.04 names: on 24.04 the job
+# takes the renamed (t64) package where there is one, as apt can't pick
+# between the providers of a virtual name such as libasound2.
 #
 # Runs for tags (releases), and manually from "Run pipeline" to test a
 # branch before tagging. A missing library fails the job and stops the
@@ -146,7 +147,13 @@ test-ubuntu24:
     # What the installer assumes is there, what an Ubuntu desktop has, and
     # Xvfb with software OpenGL for the startup test
     - apt-get update
-    - apt-get install -y sudo lsb-release xdg-user-dirs ca-certificates $DESKTOP_PACKAGES xvfb xauth libgl1-mesa-dri
+    - |
+      PACKAGES=""
+      for p in $DESKTOP_PACKAGES; do
+        if apt-cache show "${p}t64" > /dev/null 2>&1; then p="${p}t64"; fi
+        PACKAGES="$PACKAGES $p"
+      done
+      apt-get install -y sudo lsb-release xdg-user-dirs ca-certificates $PACKAGES xvfb xauth libgl1-mesa-dri
     # A user with sudo, as on a laptop. sudo keeps DEBIAN_FRONTEND, so the
     # installer's apt-get doesn't wait for answers (e.g. tzdata's time zone).
     - useradd -m -s /bin/bash fraxinus
