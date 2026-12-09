@@ -128,7 +128,9 @@ test-ubuntu24:
 # libxkbcommon-x11-0): when this job finds one missing, it belongs in the
 # installer's apt-get line. The list has the 22.04 names: on 24.04 the job
 # takes the renamed (t64) package where there is one, as apt can't pick
-# between the providers of a virtual name such as libasound2.
+# between the providers of a virtual name such as libasound2. A desktop has
+# libwayland-server0 (GNOME needs it); on 22.04 libgbm1 pulled it in, on 24.04
+# not, and Qt's Wayland compositor plugins in the package link to it.
 #
 # Runs for tags (releases), and manually from "Run pipeline" to test a
 # branch before tagging. A missing library fails the job and stops the
@@ -142,7 +144,7 @@ test-ubuntu24:
       libgtk-3-0 libpulse0 libasound2 libcups2 libsm6 libxkbcommon0
       libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 libgstreamer-gl1.0-0
       libinput10 libwacom9 libmtdev1 libhyphen0 libwoff1 libxslt1.1
-      libjpeg-turbo8 libwebp7 libunwind8 libdw1 libglib2.0-bin
+      libjpeg-turbo8 libwebp7 libunwind8 libdw1 libglib2.0-bin libwayland-server0
   script:
     # What the installer assumes is there, what an Ubuntu desktop has, and
     # Xvfb with software OpenGL for the startup test
