@@ -9,7 +9,7 @@
     OS: OS
     BASE_DIR: /builds/Fraxinus/$OS
     GIT_CLONE_PATH: $BASE_DIR/FX/FX #Changes CI_PROJECT_DIR
-    # Own CustusX checkout and build folder (CX_BASE_FOLDER), beside the libraries shared with the other applications
+    # Own CustusX checkout and build folder, beside the shared libraries
     CX_BASE_FOLDER: CX_FX
     BUILD_DIR: $BASE_DIR/CX_FX/build_Release_FX
     CX_SOURCE_PATH: $BASE_DIR/CX_FX/CX
@@ -37,12 +37,11 @@
       - $OS/package_artefacts/html_pure/
       - $OS/package_artefacts/html_dev/
 
-# Ubuntu 20.04 CI is retired (CustusX#51), and no job builds IGSTK any more: remove their persistent
-# build folders on the runners, once nothing in them has changed for 14 days (release branches may still use them).
-.remove-retired-ubuntu2004-folders:
+# Remove build folders no job uses any more, once unchanged for 14 days (release branches may still use them)
+.remove-retired-folders:
   script:
     - |
-      for d in /builds/Ubuntu2004* /builds/*/Ubuntu2004* /builds/Ubuntu2204igstk; do
+      for d in /builds/Fraxinus/Ubuntu2004* /builds/Ubuntu2004igstk /builds/Ubuntu2204igstk; do
         if [ -d "$d" ] && [ -z "$(find "$d" -mmin -20160 -print -quit 2>/dev/null)" ]; then
           echo "Removing retired build folder $d (unchanged for 14 days)"
           rm -rf "$d"
@@ -54,7 +53,7 @@
     - .build-variables
     - .create-installer
   before_script:
-  - !reference [.remove-retired-ubuntu2004-folders, script]
+  - !reference [.remove-retired-folders, script]
   - ls $BASE_DIR
   # Manual escape hatch: set FORCE_CLEAN_APP_BUILD=true (CI/CD > Run pipeline variables)
   # to wipe this runner's incrementally-reused build tree and force a from-scratch rebuild.
@@ -292,7 +291,7 @@ cleanup-old-external-libs:
       def is_current_format(prefix):
           for tag in valid_image_tags:
               suffix = '-' + tag
-              if prefix.endswith(suffix) and prefix[:-len(suffix)].endswith('-plain'):  # no job builds the igstk variant any more
+              if prefix.endswith(suffix) and prefix[:-len(suffix)].endswith(('-plain', '-igstk')):
                   return True
           return False
 

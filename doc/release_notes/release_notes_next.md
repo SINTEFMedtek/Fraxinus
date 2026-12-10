@@ -41,6 +41,12 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 | [CustusX#46](https://gitlab.sintef.no/custusx/custusx/-/issues/46) | Old manually downloaded tarball used | The installers are published under a name with the version, so the install script no longer uses an older `Fraxinus` tarball that the browser kept in the download folder. Scripts that download the installer must use the new name. |
 | [CustusX#52](https://gitlab.sintef.no/custusx/custusx/-/issues/52) | Tracking hardware at shutdown | Tracking hardware is stopped properly when Fraxinus shuts down. |
 
+## Changed
+
+| Key | Summary | Release Note |
+|---|---|---|
+| [Fraxinus#56](https://gitlab.sintef.no/custusx/fraxinus/-/issues/56) | No IGSTK | The installers no longer include IGSTK. NDI Polaris and Aurora are tracked with the NDI tracking in CustusX. |
+
 ## Known Issues
 
 | Key | Summary | Release Note |
