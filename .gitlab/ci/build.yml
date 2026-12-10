@@ -9,8 +9,10 @@
     OS: OS
     BASE_DIR: /builds/Fraxinus/$OS
     GIT_CLONE_PATH: $BASE_DIR/FX/FX #Changes CI_PROJECT_DIR
-    BUILD_DIR: $BASE_DIR/CX/build_Release_FX
-    CX_SOURCE_PATH: $BASE_DIR/CX/CX
+    # Own CustusX checkout and build folder (CX_BASE_FOLDER), beside the libraries shared with the other applications
+    CX_BASE_FOLDER: CX_FX
+    BUILD_DIR: $BASE_DIR/CX_FX/build_Release_FX
+    CX_SOURCE_PATH: $BASE_DIR/CX_FX/CX
     BUILD_IGSTK: "false"
     # URL-encoded path to the CustusX GitLab project. Override this variable
     # (e.g. in project CI settings) if CustusX is ever renamed or moved.
