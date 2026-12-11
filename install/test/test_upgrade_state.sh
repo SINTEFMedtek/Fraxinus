@@ -147,8 +147,9 @@ check "The same step twice" ok "$(rounds release-upgrade release-upgrade)"
 check "The same step a third time" release-upgrade "$(rounds release-upgrade release-upgrade release-upgrade)"
 check "The same step again after progress" ok \
     "$(rounds release-upgrade progress release-upgrade progress release-upgrade)"
-check "Too many steps, even with progress" release-upgrade \
-    "$(rounds $(for i in $(seq 13); do echo release-upgrade progress; done))"
+many_rounds=()
+for _ in $(seq 13); do many_rounds+=(release-upgrade progress); done
+check "Too many steps, even with progress" release-upgrade "$(rounds "${many_rounds[@]}")"
 
 # do-release-upgrade's own /boot number
 mkdir -p "$DIST_UPGRADE_LOGS"
