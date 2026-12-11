@@ -77,10 +77,12 @@ public:
 	FraxinusWorkflowState(QState* parent, QString uid, QString name, RegServicesPtr services, bool enableAction = true);
 	virtual void setCameraStyleInGroup(CAMERA_STYLE_TYPE style, int groupIdx);
 	virtual void onEntry(QEvent* event, bool setCamera = true);
+	virtual void onExit(QEvent* event) override;
 
 	ImagePtr getCTImage() const;
 
 protected:
+	bool mEntered = false; ///< from onEntry to onExit. Not QState::active(), which is set only after entered() is handled
 	ViewServicePtr viewService();
 	MeshPtr getRouteToTarget() const;
 	MeshPtr getExtendedRouteToTarget() const;
@@ -111,6 +113,8 @@ protected:
 	ViewWeakPtr mRouteGuidanceView;
 	int mRouteGuidanceViewGroupNumber = -1;
 	ScopeExposureControllerPtr mScopeExposureController;
+	int mFlyThroughAirwaysViewGroupNumber = -1;
+	std::weak_ptr<Mesh> mFlyThroughAirways;
 
 
 	void setTransferfunction3D(QString transferfunction, ImagePtr image);
@@ -126,6 +130,10 @@ protected:
 	void cleanupVBWidget();
 	void showRouteGuidance(int flyThrough3DViewGroupNumber);
 	void hideRouteGuidance();
+	void showFlyThroughAirways(int flyThrough3DViewGroupNumber);
+	void hideFlyThroughAirways();
+	std::vector<DataPtr> getAirwayWallsForOpacity() const;
+	virtual void addAirwayWallsToOpacityControls();
 	void startScopeExposure(int flyThrough3DViewGroupNumber);
 	void stopScopeExposure();
 	void setupPinPointWidget(std::vector<unsigned int> viewGroupNumbers);
@@ -139,6 +147,7 @@ protected:
 
 protected slots:
 	void addRouteGuidanceToView();
+	void updateFlyThroughAirways();
 	virtual void setDefaultCameraStyle();
 	virtual void setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber);
 	virtual void setVBCutplanesCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber);

@@ -79,15 +79,18 @@ class RepoLocations(object):
 
     def getProjectFolder(self):
         '''
-        Get the base folder (below the repo folder)
+        Get the base folder (below the repo folder). $CX_BASE_FOLDER overrides it, e.g. for a
+        CI build with its own CustusX checkout and build folder beside the shared libraries.
         '''
         cs_name = self.getPrivateRepoFolder()
-        if cs_name=='CustusXSetup':
-            return 'CustusX'
+        retval = 'CX'
+        if os.environ.get('CX_BASE_FOLDER'):
+            retval = os.environ['CX_BASE_FOLDER']
+        elif cs_name=='CustusXSetup':
+            retval = 'CustusX'
         elif cs_name=='Fraxinus':
-          return 'custusx'
-        else:
-            return 'CX'
+            retval = 'custusx'
+        return retval
 ###########################################################    
 
 

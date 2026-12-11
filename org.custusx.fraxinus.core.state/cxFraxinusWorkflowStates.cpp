@@ -74,6 +74,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "cxImageAlgorithms.h"
 #include "cxRouteGuidanceRep.h"
 #include "cxScopeExposure.h"
+#include "cxFraxinusAirwayWalls.h"
 #include "cxView.h"
 #include <QGroupBox>
 #include <QTimer>
@@ -147,8 +148,15 @@ ImagePtr FraxinusWorkflowState::getActiveImage()
 	return activeImage;
 }
 
+void FraxinusWorkflowState::onExit(QEvent* event)
+{
+	mEntered = false;
+	WorkflowState::onExit(event);
+}
+
 void FraxinusWorkflowState::onEntryDefault(QEvent * event, bool setCamera)
 {
+	mEntered = true;
 	WorkflowState::onEntry(event);
 	this->enableAction(true);
 	
@@ -186,32 +194,41 @@ void FraxinusWorkflowState::setDefaultCameraStyle()
 
 void FraxinusWorkflowState::setVBFlythroughCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	this->setCamera(surfaceModel3DViewGroupNumber);
-	this->setCamera(flyThrough3DViewGroupNumber);
-	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setCamera(surfaceModel3DViewGroupNumber);
+		this->setCamera(flyThrough3DViewGroupNumber);
+		this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
 
-	this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
-	this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+	}
 }
 
 void FraxinusWorkflowState::setVBCutplanesCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	this->setCamera(surfaceModel3DViewGroupNumber);
-	this->setCamera(flyThrough3DViewGroupNumber);
-	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setCamera(surfaceModel3DViewGroupNumber);
+		this->setCamera(flyThrough3DViewGroupNumber);
+		this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
 
-	this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
-	this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstANGLED_TOOL_STYLE, surfaceModel3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+	}
 }
 
 void FraxinusWorkflowState::setAnyplaneCameraStyle(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	this->setCamera(surfaceModel3DViewGroupNumber);
-	this->setCamera(flyThrough3DViewGroupNumber);
-	this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setCamera(surfaceModel3DViewGroupNumber);
+		this->setCamera(flyThrough3DViewGroupNumber);
+		this->setupVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
 
-	this->setCameraStyleInGroup(cstDEFAULT_STYLE, surfaceModel3DViewGroupNumber);
-	this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstDEFAULT_STYLE, surfaceModel3DViewGroupNumber);
+		this->setCameraStyleInGroup(cstENDOSCOPE_STYLE, flyThrough3DViewGroupNumber);
+	}
 }
 
 void FraxinusWorkflowState::setCamera(int viewGroupNr)
@@ -438,23 +455,23 @@ void FraxinusWorkflowState::setupViewOptionsInVBWidget(int flyThrough3DViewGroup
 	std::vector<DataPtr> volumeViewObjects;
 	volumeViewObjects.push_back(ctImage_copied);
 	
-	std::vector<DataPtr> tubeViewObjects;
-	MeshPtr tubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
-	tubeViewObjects.push_back(tubes);
-	
 	FraxinusVBWidget* VBWidget = this->getVBWidget();
 	if (!VBWidget)
 		return;
 	
-	for(DataPtr object : tubeViewObjects)
-		VBWidget->addObjectToTubeView(object);
-	
+	this->addAirwayWallsToOpacityControls();
+
 	std::vector<unsigned int> viewGroupNumbers;
 	viewGroupNumbers.push_back(flyThrough3DViewGroupNumber);
 	if (surfaceModel3DViewGroupNumber >= 0)
 		viewGroupNumbers.push_back(surfaceModel3DViewGroupNumber);
 	viewGroupNumbers.push_back(m2DViewGroupNumber);
-	this->setupViewOptionsForStructuresSelection(VBWidget->getStructuresSelectionWidget(), viewGroupNumbers);
+	StructuresSelectionWidget* structuresSelectionWidget = VBWidget->getStructuresSelectionWidget();
+	if(structuresSelectionWidget)
+	{
+		structuresSelectionWidget->setFlyThroughViewGroupNumber(flyThrough3DViewGroupNumber);
+	}
+	this->setupViewOptionsForStructuresSelection(structuresSelectionWidget, viewGroupNumbers);
 	
 	VBWidget->setViewGroupNumber(flyThrough3DViewGroupNumber);
 	
@@ -609,19 +626,24 @@ void FraxinusWorkflowState::setupTumorInformationWidget(TumorInformationWidget* 
 
 void FraxinusWorkflowState::setupVBWidget(int flyThrough3DViewGroupNumber, int surfaceModel3DViewGroupNumber, int m2DViewGroupNumber)
 {
-	this->setRTTInVBWidget();
-	this->showRouteGuidance(flyThrough3DViewGroupNumber);
-	this->startScopeExposure(flyThrough3DViewGroupNumber);
-	this->setupViewOptionsInVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
-	if(viewService())
-		viewService()->zoomCamera3D(flyThrough3DViewGroupNumber, VB3DCameraZoomSetting::getZoomFactor());
-	
-	//this->getVBWidget()->grabKeyboard(); //NB! This make this widget take all keyboard input. E.g. "R" doesn't work in this workflow step.
-	//Actually, "R" seems to be a special case since it is from VTK. Other key input might work, but maybe not if the menu bar is off.
-	//this->getVBWidget()->setFocus(); // Can't seem to get any affect from this regarding key input.
+	if(mEntered) // Called from a timer, which may come after the workflow step is left
+	{
+		this->setRTTInVBWidget();
+		this->showRouteGuidance(flyThrough3DViewGroupNumber);
+		this->startScopeExposure(flyThrough3DViewGroupNumber);
+		this->setupViewOptionsInVBWidget(flyThrough3DViewGroupNumber, surfaceModel3DViewGroupNumber, m2DViewGroupNumber);
+		if(viewService())
+		{
+			viewService()->zoomCamera3D(flyThrough3DViewGroupNumber, VB3DCameraZoomSetting::getZoomFactor());
+		}
 
-	mUpdateFocus = true;
-	this->updateFocus();
+		//this->getVBWidget()->grabKeyboard(); //NB! This make this widget take all keyboard input. E.g. "R" doesn't work in this workflow step.
+		//Actually, "R" seems to be a special case since it is from VTK. Other key input might work, but maybe not if the menu bar is off.
+		//this->getVBWidget()->setFocus(); // Can't seem to get any affect from this regarding key input.
+
+		mUpdateFocus = true;
+		this->updateFocus();
+	}
 }
 
 void FraxinusWorkflowState::updateFocus()
@@ -776,8 +798,75 @@ void FraxinusWorkflowState::cleanupVBWidget()
 	this->mUpdateFocus = false;
 	this->hideRouteGuidance();
 	this->stopScopeExposure();
+	this->hideFlyThroughAirways();
 	//this->getVBWidget()->releaseKeyboard();
 	//this->getVBWidget()->clearFocus();
+}
+
+/// Add the airway walls to the fly-through view: with cartilage rings when they are made. Swap when they are.
+void FraxinusWorkflowState::showFlyThroughAirways(int flyThrough3DViewGroupNumber)
+{
+	mFlyThroughAirwaysViewGroupNumber = flyThrough3DViewGroupNumber;
+	mFlyThroughAirways.reset();
+	this->updateFlyThroughAirways();
+	connect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways, Qt::UniqueConnection);
+}
+
+void FraxinusWorkflowState::hideFlyThroughAirways()
+{
+	disconnect(mServices->patient().get(), &PatientModelService::dataAddedOrRemoved, this, &FraxinusWorkflowState::updateFlyThroughAirways);
+	mFlyThroughAirwaysViewGroupNumber = -1;
+	mFlyThroughAirways.reset();
+}
+
+/// Show the airway walls that should be in the fly-through view, if they are not already shown
+void FraxinusWorkflowState::updateFlyThroughAirways()
+{
+	ViewGroupDataPtr viewGroup = viewService() ? viewService()->getGroup(mFlyThroughAirwaysViewGroupNumber) : ViewGroupDataPtr();
+	MeshPtr airwayWalls = FraxinusAirwayWalls::getFlyThroughAirwayWalls(mServices->patient());
+	if(viewGroup && airwayWalls && airwayWalls != mFlyThroughAirways.lock()) // A recreated mesh has the same uid
+	{
+		std::vector<DataPtr> allAirwayWalls = this->getAirwayWallsForOpacity();
+		for(DataPtr data : allAirwayWalls)
+		{
+			viewGroup->removeData(data->getUid());
+		}
+		viewGroup->addData(airwayWalls->getUid());
+		mFlyThroughAirways = airwayWalls;
+	}
+	this->addAirwayWallsToOpacityControls(); // also airway walls made after the view was set up
+}
+
+/// The opacity buttons of the VB widget apply to all airway walls that can be shown in the fly-through view
+void FraxinusWorkflowState::addAirwayWallsToOpacityControls()
+{
+	// The view selection widget keeps each uid once, as this is called on every change of the patient data
+	FraxinusVBWidget* VBWidget = this->getVBWidget();
+	ViewSelectionWidget* viewSelectionWidget = VBWidget ? VBWidget->getViewSelectionWidget() : nullptr;
+	for(DataPtr object : this->getAirwayWallsForOpacity())
+	{
+		if(viewSelectionWidget)
+		{
+			viewSelectionWidget->addObjectToTubeView(object);
+		}
+	}
+}
+
+/// The airway wall meshes that can be shown in the fly-through view
+std::vector<DataPtr> FraxinusWorkflowState::getAirwayWallsForOpacity() const
+{
+	std::vector<DataPtr> retval;
+	MeshPtr airwayWalls = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
+	MeshPtr detailedAirwayWalls = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_DETAILED);
+	if(airwayWalls)
+	{
+		retval.push_back(airwayWalls);
+	}
+	if(detailedAirwayWalls)
+	{
+		retval.push_back(detailedAirwayWalls);
+	}
+	return retval;
 }
 
 void FraxinusWorkflowState::showRouteGuidance(int flyThrough3DViewGroupNumber)
@@ -902,7 +991,7 @@ void PatientWorkflowState::onExit(QEvent * event)
 	// only signal that tells this state (and the widget) it has completed. Disconnecting
 	// it on exit left the widget stuck showing "Segmentation status" and the Run
 	// Segmentation button disabled forever if the user switched tabs while it was running.
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 bool PatientWorkflowState::canEnter() const
@@ -993,7 +1082,7 @@ void ImportWorkflowState::onExit(QEvent * event)
 	{
 		ctImage->setInitialWindowLevel(-1, -1);
 	}
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 QIcon ImportWorkflowState::getIcon() const
@@ -1147,7 +1236,7 @@ void ProcessWorkflowState::onExit(QEvent * event)
 	disconnect(mFraxinusSegmentations.get(), &FraxinusSegmentations::segmentationFinished, this, &ProcessWorkflowState::segmentationFinishedSlot);
 	mFraxinusSegmentations->close();
 	
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 // --------------------------------------------------------
@@ -1467,7 +1556,7 @@ void PinpointWorkflowState::onExit(QEvent * event)
 
 	this->setLungWindow();
 	this->setPointPickerIn3Dview(false);
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 
@@ -1519,7 +1608,7 @@ void VirtualBronchoscopyFlyThroughWorkflowState::onEntry(QEvent * event)
 void VirtualBronchoscopyFlyThroughWorkflowState::onExit(QEvent * event)
 {
 	this->cleanupVBWidget();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void VirtualBronchoscopyFlyThroughWorkflowState::addDataToView()
@@ -1531,7 +1620,6 @@ void VirtualBronchoscopyFlyThroughWorkflowState::addDataToView()
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_COPY);
 	if(!airways)
 		airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 		MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -1573,8 +1661,7 @@ void VirtualBronchoscopyFlyThroughWorkflowState::addDataToView()
 	this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 }
 
 bool VirtualBronchoscopyFlyThroughWorkflowState::canEnter() const
@@ -1634,7 +1721,7 @@ void VirtualBronchoscopyCutPlanesWorkflowState::onEntry(QEvent * event)
 void VirtualBronchoscopyCutPlanesWorkflowState::onExit(QEvent *event)
 {
 	this->cleanupVBWidget();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void VirtualBronchoscopyCutPlanesWorkflowState::addDataToView()
@@ -1646,7 +1733,6 @@ void VirtualBronchoscopyCutPlanesWorkflowState::addDataToView()
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_COPY);
 	if(!airways)
 		airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 	MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -1687,8 +1773,7 @@ void VirtualBronchoscopyCutPlanesWorkflowState::addDataToView()
 	
 	ViewGroupDataPtr viewGroup2_3D = viewService()->getGroup(mFlyThrough3DViewGroupNumber);
 	this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
 }
@@ -1755,7 +1840,7 @@ void VirtualBronchoscopyAnyplaneWorkflowState::onEntry(QEvent * event)
 void VirtualBronchoscopyAnyplaneWorkflowState::onExit(QEvent * event)
 {
 	this->cleanupVBWidget();
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void VirtualBronchoscopyAnyplaneWorkflowState::addDataToView()
@@ -1767,7 +1852,6 @@ void VirtualBronchoscopyAnyplaneWorkflowState::addDataToView()
 	MeshPtr airways = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED_COPY);
 	if(!airways)
 		airways = mServices->patient()->getData<Mesh>(otAIRWAYS);
-	MeshPtr airwaysTubes = mServices->patient()->getData<Mesh>(otAIRWAYS_ENHANCED);
 	PointMetricPtr targetPoint = this->getTargetPoint();
 	MeshPtr nodules = mServices->patient()->getData<Mesh>(otNODULES);
 	//DistanceMetricPtr distanceToTargetMetric = this->getDistanceToTargetMetric();
@@ -1804,8 +1888,7 @@ void VirtualBronchoscopyAnyplaneWorkflowState::addDataToView()
 	//this->setTransferfunction3D("3D CT Virtual Bronchoscopy", ctImage_copied);
 	if(targetPoint)
 		viewGroup2_3D->addData(targetPoint->getUid());
-	if(airwaysTubes)
-		viewGroup2_3D->addData(airwaysTubes->getUid());
+	this->showFlyThroughAirways(mFlyThrough3DViewGroupNumber);
 	if(nodules)
 		viewGroup1_2D->addData(nodules->getUid());
 
@@ -1871,7 +1954,7 @@ void ProcedurePlanningWorkflowState::onExit(QEvent * event)
 {
 	viewService()->setCenterToTool2D(true);
 	this->setPointPickerIn3Dview(false);
-	WorkflowState::onExit(event);
+	FraxinusWorkflowState::onExit(event);
 }
 
 void ProcedurePlanningWorkflowState::addDataToView()

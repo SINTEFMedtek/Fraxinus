@@ -10,6 +10,7 @@ See Lisence.txt (https://github.com/SINTEFMedtek/CustusX/blob/master/License.txt
 =========================================================================*/
 
 #include "cxFraxinusSegmentations.h"
+#include "cxFraxinusAirwayWalls.h"
 #include <memory>
 #include <functional>
 #include <QLabel>
@@ -1246,6 +1247,9 @@ void FraxinusSegmentations::postProcessAirwaysSlot()
 	airwayWallsCopy->get_rMd_History()->setRegistration(airwayWalls->get_rMd());
 	setMeshNameAndType(airwayWallsCopy, otAIRWAYS_ENHANCED_COPY);
 	mServices->patient()->insertData(airwayWallsCopy, true);
+
+	// The airway walls with cartilage rings are made from the new airway walls in the background, by DetailedAirwayWallsBuilder
+	FraxinusAirwayWalls::removeDetailedAirwayWalls(mServices->patient());
 
 	//insert filtered centerline from airwaysFromCenterline
 	QString uidCenterline = CTimage->getUid() + airwaysFilterGetNameSuffixAirways() + airwaysFilterGetNameSuffixTubes() + airwaysFilterGetNameSuffixCenterline();

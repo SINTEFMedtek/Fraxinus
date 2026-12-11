@@ -149,31 +149,6 @@ void FraxinusVBWidget::playbackSliderChanged(int cameraPositionInPermill)
 	//Using a lambda function to add the cameraPositionInPercent parameter
 	mCameraPositionInPercentAdjusted = positionPercentageAdjusted(cameraPositionInPermill/10.0);
 	QTimer::singleShot(0, this, [=](){this->updateRttInfo(mCameraPositionInPercentAdjusted);});
-	//QTimer::singleShot(0, this, [=](){this->updateAirwaysOpacity(mCameraPositionInPercentAdjusted);});
-}
-
-void FraxinusVBWidget::updateAirwaysOpacity(double cameraPositionInPercent)
-{
-	double distanceThreshold = 70;
-	double maxOpacity = 0.5;
-	double distance = getRemainingRouteInsideAirways(cameraPositionInPercent);
-
-	foreach(DataPtr object, mTubeViewObjects)
-	{
-		MeshPtr mesh = std::dynamic_pointer_cast<Mesh>(object);
-		if(mesh)
-		{
-			QColor color = mesh->getColor();
-			color.setAlphaF(mViewSelectionWidget->getOpacity());
-			if(distance < distanceThreshold)
-			{
-				double opacityFactor = maxOpacity*(distanceThreshold-distance)/distanceThreshold;
-				if(1-opacityFactor < mViewSelectionWidget->getOpacity())
-					color.setAlphaF(1-opacityFactor);
-			}
-			mesh->setColor(color);
-		}
-	}
 }
 
 double FraxinusVBWidget::getRemainingRouteInsideAirways(double cameraPositionInPercent)
@@ -320,7 +295,6 @@ void FraxinusVBWidget::setViewGroupNumber(unsigned int viewGroupNumber)
 
 void FraxinusVBWidget::addObjectToTubeView(DataPtr object)
 {
-	mTubeViewObjects.push_back(object);
 	if(mViewSelectionWidget)
 		mViewSelectionWidget->addObjectToTubeView(object);
 }

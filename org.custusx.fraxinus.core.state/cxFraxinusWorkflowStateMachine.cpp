@@ -31,6 +31,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 =========================================================================*/
 
 #include "cxFraxinusWorkflowStateMachine.h"
+#include "cxFraxinusAirwayWalls.h"
 #include "cxFraxinusWorkflowStates.h"
 #include "cxFraxinusWorkflowStatesNavigation.h"
 #include "cxRegServices.h"
@@ -50,6 +51,7 @@ FraxinusWorkflowStateMachine::FraxinusWorkflowStateMachine(RegServicesPtr servic
 	WorkflowStateMachine(services)
 {
 	CX_LOG_DEBUG() << "FraxinusWorkflowStateMachine is being created.";
+	mDetailedAirwayWallsBuilder.reset(new DetailedAirwayWallsBuilder(services->patient(), services->session()));
 	mPatientWorkflowState = dynamic_cast<FraxinusWorkflowState*>(this->newState(new PatientWorkflowState(mParentState, services)));
 	mImportWorkflowState = this->newState(new ImportWorkflowState(mParentState, services));
 	mProcessWorkflowState = this->newState(new ProcessWorkflowState(mParentState, services));

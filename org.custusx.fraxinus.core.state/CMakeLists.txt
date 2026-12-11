@@ -32,6 +32,8 @@ set(PLUGIN_SRCS
     cxRouteGuidanceRep.cpp
     cxScopeExposure.cpp
     cxScopeExposure.h
+    cxFraxinusAirwayWalls.cpp
+    cxFraxinusAirwayWalls.h
 )
 
 
@@ -66,6 +68,7 @@ set(PLUGIN_MOC_SRCS
     cxFraxinusSegmentations.h
     cxRouteGuidanceRep.h
     cxScopeExposure.h
+    cxFraxinusAirwayWalls.h
 )
 
 # Qt Designer files which should be processed by Qts uic
