@@ -68,6 +68,7 @@ public:
 
 	static QString getWidgetName();
 	void setViewGroupNumbers(std::vector<unsigned int> viewGroupNumbers);
+	void setFlyThroughViewGroupNumber(int viewGroupNumber);
 	void addObject(LUNG_STRUCTURES name, DataPtr object);
 	void onEntry();
 	void resetButtons();
@@ -94,6 +95,7 @@ private:
 	QPushButton *mResetButton;
 
 	std::vector<unsigned int> mViewGroupNumbers;
+	int mFlyThroughViewGroupNumber = -1; ///< images (PET) are not shown here
 	std::vector<DataPtr> mLungsObjects;
 	std::vector<DataPtr> mLesionsObjects;
 	std::vector<DataPtr> mLymphNodesObjects;

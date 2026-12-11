@@ -13,6 +13,9 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 | Key | Summary | Release Note |
 |---|---|---|
 | [Fraxinus#58](https://gitlab.sintef.no/custusx/fraxinus/-/issues/58) | Upgrade script for Ubuntu 20.04 laptops | A Fraxinus laptop on Ubuntu 20.04 is upgraded to Ubuntu 22.04 and Fraxinus is installed by running one line in a terminal again after each restart. The script installs the updates, makes room in /boot, guides the user through the release upgrade and the Secure Boot key for the NVIDIA driver, and checks that the driver works before it installs Fraxinus. A new page on the website, linked from Installation, describes the upgrade. |
+| [Fraxinus#54](https://gitlab.sintef.no/custusx/fraxinus/-/issues/54) | Airway walls with cartilage rings | The virtual bronchoscopy shows the airway walls with cartilage rings and sharper carinas. The detailed walls are made in the background when the airway walls are added or changed; until then the plain airway walls are shown. |
+| [Fraxinus#55](https://gitlab.sintef.no/custusx/fraxinus/-/issues/55) | Blood vessels and mucosa on the airway walls | The airway walls in the virtual bronchoscopy show blood vessels, a fine mucosa relief and wet highlights. |
+| [Fraxinus#56](https://gitlab.sintef.no/custusx/fraxinus/-/issues/56) | Darker distant airways | Distant airways in the virtual bronchoscopy are darker, as in real bronchoscopy, and the carina ridges are brighter. PET is no longer shown in the fly-through view of the virtual bronchoscopy and navigation steps, as it gives no depth cues there; it is still shown in the other views. |
 | [Fraxinus#53](https://gitlab.sintef.no/custusx/fraxinus/-/issues/53) | Turn arrows in the virtual bronchoscopy | The virtual bronchoscopy shows GPS-style turn arrows toward the target instead of route lines, and no longer shows the full centerline tree. |
 | [Fraxinus#51](https://gitlab.sintef.no/custusx/fraxinus/-/issues/51) | Bronchoscope-like virtual bronchoscopy | The virtual bronchoscopy uses a 110 degree view angle, and its light adjusts to the airway size like a bronchoscope's auto-exposure, with distant branches darker. The navigation step uses the same fly-through camera style. |
 | [Fraxinus#49](https://gitlab.sintef.no/custusx/fraxinus/-/issues/49) | Airway radius along the centerline | The airway radius is stored for each point of the airway centerline, also for existing patients. |
@@ -28,6 +31,7 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 
 | Key | Summary | Release Note |
 |---|---|---|
+| [Fraxinus#57](https://gitlab.sintef.no/custusx/fraxinus/-/issues/57) | Install on Ubuntu 22.04 | The install script installs `libmd4c0`, without which Fraxinus didn't start on Ubuntu 22.04 and 24.04, and lists any other missing library. An existing swap file, such as Ubuntu's own 2 GB one, no longer stops the install: it is enlarged to 10 GB. The desktop shortcut is created even if an optional step, such as a model download or the swap, fails, and those failures are listed at the end. |
 | [CustusX#30](https://gitlab.sintef.no/custusx/custusx/-/issues/30) | Tracking on Ubuntu 24.04 | Tracking hardware (NDI) now works in the open-source Fraxinus build on Ubuntu 24.04. |
 | [CustusX#60](https://gitlab.sintef.no/custusx/custusx/-/issues/60) | Airway branch generations | Small spurs and loose fragments in the airway centerline no longer become extra branches and generations. Route to target, the virtual bronchoscopy, lung lobe marking and the bronchoscopy registration use the cleaned branch tree, so branch numbers and generations can differ from earlier versions for the same patient. |
 | [Fraxinus#52](https://gitlab.sintef.no/custusx/fraxinus/-/issues/52) | Crash after a profile change | Entering the virtual bronchoscopy after changing profile no longer crashes Fraxinus. |
@@ -38,6 +42,12 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 | [CustusX#63](https://gitlab.sintef.no/custusx/custusx/-/issues/63) | DICOM import table | The last row of the import series table is no longer hidden behind the horizontal scrollbar. |
 | [CustusX#46](https://gitlab.sintef.no/custusx/custusx/-/issues/46) | Old manually downloaded tarball used | The installers are published under a name with the version, so the install script no longer uses an older `Fraxinus` tarball that the browser kept in the download folder. Scripts that download the installer must use the new name. |
 | [CustusX#52](https://gitlab.sintef.no/custusx/custusx/-/issues/52) | Tracking hardware at shutdown | Tracking hardware is stopped properly when Fraxinus shuts down. |
+
+## Changed
+
+| Key | Summary | Release Note |
+|---|---|---|
+| [Fraxinus#56](https://gitlab.sintef.no/custusx/fraxinus/-/issues/56) | No IGSTK | The installers no longer include IGSTK. NDI Polaris and Aurora are tracked with the NDI tracking in CustusX. |
 
 ## Known Issues
 

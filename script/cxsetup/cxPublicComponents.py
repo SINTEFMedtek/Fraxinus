@@ -9,7 +9,8 @@ class Fraxinus(cx.build.cxComponents.CppComponent):
     def help(self):
         return 'Info and setup for Fraxinus'
     def path(self):
-        return '%s/%s' % (self.controlData.getWorkingPath(), self.sourceFolder())
+        loc = cxCustusXFinder.RepoLocations().getPrivateRepositoryLocation()
+        return '%s/%s' % (loc[0], loc[1])
     def sourceFolder(self):
         return cxCustusXFinder.RepoLocations().getPrivateRepoFolder()
     def update(self):

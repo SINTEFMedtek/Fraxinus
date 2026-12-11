@@ -130,3 +130,105 @@ upgrade-script-test:
     - changes:
         - public/upgrade.sh
         - install/test/test_upgrade_state.sh
+
+# Fraxinus#57: install a release tarball with install/installFraxinus.sh in a
+# clean Ubuntu container, as a user would, and fail if a library Fraxinus needs
+# is missing. The build images can't catch this: they have every development
+# package installed, as developers' machines do, which is how libmd4c0 went
+# unnoticed (Fraxinus didn't start after a 20.04 -> 22.04 upgrade).
+#
+# The container gets what an Ubuntu desktop has (DESKTOP_PACKAGES) and the
+# installer installs the rest. DESKTOP_PACKAGES must not get Qt's own
+# dependencies (libmd4c0, libdouble-conversion3, libpcre2-16-0,
+# libxkbcommon-x11-0): when this job finds one missing, it belongs in the
+# installer's apt-get line. The list has the 22.04 names: on 24.04 the job
+# takes the renamed (t64) package where there is one, as apt can't pick
+# between the providers of a virtual name such as libasound2. A desktop has
+# libwayland-server0 (GNOME needs it); on 22.04 libgbm1 pulled it in, on 24.04
+# not, and Qt's Wayland compositor plugins in the package link to it.
+#
+# Runs for tags (releases), and manually from "Run pipeline" to test a
+# branch before tagging. A missing library fails the job and stops the
+# release. The startup test below exits with 42: a warning, since Fraxinus
+# can fail on Xvfb's software OpenGL for other reasons than a missing library.
+.install-test:
+  stage: test
+  variables:
+    DEBIAN_FRONTEND: noninteractive
+    DESKTOP_PACKAGES: >-
+      libgtk-3-0 libpulse0 libasound2 libcups2 libsm6 libxkbcommon0
+      libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 libgstreamer-gl1.0-0
+      libinput10 libwacom9 libmtdev1 libhyphen0 libwoff1 libxslt1.1
+      libjpeg-turbo8 libwebp7 libunwind8 libdw1 libglib2.0-bin libwayland-server0
+  script:
+    # What the installer assumes is there, what an Ubuntu desktop has, and
+    # Xvfb with software OpenGL for the startup test
+    - apt-get update
+    - |
+      PACKAGES=""
+      for p in $DESKTOP_PACKAGES; do
+        if apt-cache show "${p}t64" > /dev/null 2>&1; then p="${p}t64"; fi
+        PACKAGES="$PACKAGES $p"
+      done
+      apt-get install -y sudo lsb-release xdg-user-dirs ca-certificates $PACKAGES xvfb xauth libgl1-mesa-dri
+    # A user with sudo, as on a laptop. sudo keeps DEBIAN_FRONTEND, so the
+    # installer's apt-get doesn't wait for answers (e.g. tzdata's time zone).
+    - useradd -m -s /bin/bash fraxinus
+    - echo 'fraxinus ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/fraxinus
+    - echo 'Defaults env_keep += "DEBIAN_FRONTEND"' > /etc/sudoers.d/env_keep
+    - su - fraxinus -c xdg-user-dirs-update
+    - mkdir /home/fraxinus/install
+    - cp $OS/package_artefacts/Fraxinus*.tar.gz install/installFraxinus.sh /home/fraxinus/install/
+    - chown -R fraxinus:fraxinus /home/fraxinus/install
+    # No swap in a container, and the AI models (many GB) aren't needed here
+    - su - fraxinus -c "cd ~/install && DEBIAN_FRONTEND=noninteractive FRAXINUS_SKIP_MODELS=1 FRAXINUS_SKIP_SWAP=1 bash ./installFraxinus.sh"
+    - |
+      MISSING=/home/fraxinus/Fraxinus/Fraxinus/missing_libraries.txt
+      if [ -s "$MISSING" ]; then
+        echo "The installer found missing libraries (library, needed by):"
+        cat "$MISSING"
+        exit 1
+      fi
+    - test -x "$(su - fraxinus -c 'xdg-user-dir DESKTOP')/Fraxinus.desktop"
+    # Start Fraxinus on Xvfb: still running after 90 s (timeout's 124, or 137
+    # if it had to be killed) means it started. This also finds missing Qt plugins, which are loaded at runtime.
+    - |
+      if su - fraxinus -c "cd ~/Fraxinus/Fraxinus/bin && timeout -k 15 90 xvfb-run -a -s '-screen 0 1920x1080x24' ./Fraxinus" > fraxinus_start.log 2>&1; then
+        START_RESULT=0
+      else
+        START_RESULT=$?
+      fi
+      tail -50 fraxinus_start.log
+      if grep -qE 'error while loading shared libraries|Could not load the Qt platform plugin' fraxinus_start.log; then
+        echo "Fraxinus could not load a library or a Qt plugin."
+        exit 1
+      fi
+      if [ "$START_RESULT" -ne 124 ] && [ "$START_RESULT" -ne 137 ]; then
+        echo "Fraxinus stopped with exit code $START_RESULT within 90 s (see fraxinus_start.log)."
+        exit 42
+      fi
+  allow_failure:
+    exit_codes: 42
+  artifacts:
+    when: always
+    paths:
+      - fraxinus_start.log
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+      allow_failure: true
+
+install-test-ubuntu22:
+  extends: .install-test
+  needs: ["build-ubuntu22"]
+  image: ubuntu:22.04
+  variables:
+    OS: Ubuntu2204
+
+install-test-ubuntu24:
+  extends: .install-test
+  needs: ["build-ubuntu24"]
+  image: ubuntu:24.04
+  variables:
+    OS: Ubuntu2404

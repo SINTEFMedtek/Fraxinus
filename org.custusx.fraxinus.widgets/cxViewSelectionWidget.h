@@ -71,7 +71,8 @@ private:
 	QRadioButton* mOpacityOnButton;
 	QRadioButton* mOpacityOffButton;
 	double mOpacityValue;
-	std::vector<DataPtr> mTubeViewObjects;
+	QStringList mTubeViewUids; ///< looked up when used, as meshes made later can replace them with the same uid
+	void setOpacity(QString uid);
 	unsigned int mViewGroupNumber;
 
 };

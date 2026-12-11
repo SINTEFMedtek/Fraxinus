@@ -41,6 +41,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace cx
 {
+typedef std::shared_ptr<class DetailedAirwayWallsBuilder> DetailedAirwayWallsBuilderPtr;
 typedef std::shared_ptr<class StateServiceBackend> StateServiceBackendPtr;
 class FraxinusWorkflowState;
 
@@ -109,6 +110,7 @@ private:
 
 	WorkflowState* mVirtualBronchoscopyAnyplaneWorkflowState;
 	WorkflowState* mProcedurePlanningWorkflowState;
+	DetailedAirwayWallsBuilderPtr mDetailedAirwayWallsBuilder;
 
 };
 

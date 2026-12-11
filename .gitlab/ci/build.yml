@@ -9,8 +9,10 @@
     OS: OS
     BASE_DIR: /builds/Fraxinus/$OS
     GIT_CLONE_PATH: $BASE_DIR/FX/FX #Changes CI_PROJECT_DIR
-    BUILD_DIR: $BASE_DIR/CX/build_Release_FX
-    CX_SOURCE_PATH: $BASE_DIR/CX/CX
+    # Own CustusX checkout and build folder, beside the shared libraries
+    CX_BASE_FOLDER: CX_FX
+    BUILD_DIR: $BASE_DIR/CX_FX/build_Release_FX
+    CX_SOURCE_PATH: $BASE_DIR/CX_FX/CX
     BUILD_IGSTK: "false"
     # URL-encoded path to the CustusX GitLab project. Override this variable
     # (e.g. in project CI settings) if CustusX is ever renamed or moved.
@@ -22,7 +24,7 @@
     # Remove old installer
     - rm -f Fraxinus*.tar.gz
     - cpack
-    # The file Fraxinus*.tar.gz should now be in CX/build_Release, and html_pure and html_dev in CX/build_Release/doc
+    # The file Fraxinus*.tar.gz should now be in $BUILD_DIR, and html_pure and html_dev in $BUILD_DIR/doc
     - cd $CI_PROJECT_DIR
     - mkdir -p $OS/package_artefacts
     - cp -R $BUILD_DIR/Fraxinus*.tar.gz $OS/package_artefacts/
@@ -35,14 +37,13 @@
       - $OS/package_artefacts/html_pure/
       - $OS/package_artefacts/html_dev/
 
-# Ubuntu 20.04 CI is retired (CustusX#51): remove its persistent build folders on the runners,
-# once nothing in them has changed for 14 days (release branches may still build Ubuntu 20.04).
-.remove-retired-ubuntu2004-folders:
+# Remove build folders no job uses any more, once unchanged for 14 days (release branches may still use them)
+.remove-retired-folders:
   script:
     - |
-      for d in /builds/Ubuntu2004* /builds/*/Ubuntu2004*; do
+      for d in /builds/Fraxinus/Ubuntu2004* /builds/Fraxinus/Ubuntu2*/CX /builds/Ubuntu2004igstk /builds/Ubuntu2204igstk; do
         if [ -d "$d" ] && [ -z "$(find "$d" -mmin -20160 -print -quit 2>/dev/null)" ]; then
-          echo "Removing retired Ubuntu 20.04 build folder $d (unchanged for 14 days)"
+          echo "Removing retired build folder $d (unchanged for 14 days)"
           rm -rf "$d"
         fi
       done
@@ -52,7 +53,7 @@
     - .build-variables
     - .create-installer
   before_script:
-  - !reference [.remove-retired-ubuntu2004-folders, script]
+  - !reference [.remove-retired-folders, script]
   - ls $BASE_DIR
   # Manual escape hatch: set FORCE_CLEAN_APP_BUILD=true (CI/CD > Run pipeline variables)
   # to wipe this runner's incrementally-reused build tree and force a from-scratch rebuild.
@@ -75,11 +76,7 @@
   # (IGSTK variant) job.
   - eval ./script/cxFraxinusInstaller.py -s --checkout --main_branch $CX_COMMIT --gitrepo_main_site_base https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.sintef.no/custusx components CustusX
   # Set IGSTK variant variables. Must come first so cleanup below is conditional.
-  # No IGSTK_FLAG: PrivateControlData auto-detects via /etc/os-release (Ubuntu 20/22 → on,
-  # Ubuntu 24 → off), which is always correct for the Docker images in use.
-  # add_boolean_inverter() generates --skip_igstk when the default is True (Ubuntu 20/22)
-  # and --igstk when the default is False (Ubuntu 24), so there is no single flag that
-  # works across both platforms — relying on auto-detection is simpler and safe.
+  # IGSTK is off in all jobs. With BUILD_IGSTK=true, CX_IGSTK_FLAG passes --igstk to the installer.
   - |
     if [ "${BUILD_IGSTK}" = "true" ]; then
       IGSTK_LIBS="eigen VTK ITK IGSTK OpenCV OpenIGTLink CTK OpenIGTLinkIO OpenCLUtilityLibrary QHttpServer"
@@ -166,7 +163,7 @@
       # next run) to reuse it as soon as possible.
       for LIB in $MISSING_LIBS; do
         rm -rf $BASE_DIR/$LIB
-        eval ./script/cxFraxinusInstaller.py -s --full -j 4 -t Release \
+        eval ./script/cxFraxinusInstaller.py -s --full -j 4 -t Release $CX_IGSTK_FLAG \
           --main_branch $CX_COMMIT \
           --gitrepo_main_site_base https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.sintef.no/custusx \
           components $LIB
@@ -204,7 +201,7 @@
     fi
   - |
     echo "Building Fraxinus..."
-    eval ./script/cxFraxinusInstaller.py -s --full -t Release --user_doc --developer_doc \
+    eval ./script/cxFraxinusInstaller.py -s --full -t Release --user_doc --developer_doc $CX_IGSTK_FLAG \
       --main_branch $CX_COMMIT \
       --gitrepo_main_site_base https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.sintef.no/custusx \
       --build_folder CustusX=build_Release_FX \
@@ -227,8 +224,7 @@
   image: $IMAGE_UBUNTU2004
   variables:
     OS: Ubuntu2004
-    BUILD_IGSTK: "true"
-    BASE_DIR: /builds/Ubuntu2004igstk
+    BASE_DIR: /builds/Ubuntu2004
 
 build-ubuntu22:
   extends:
@@ -238,8 +234,7 @@ build-ubuntu22:
   image: $IMAGE_UBUNTU2204
   variables:
     OS: Ubuntu2204
-    BUILD_IGSTK: "true"
-    BASE_DIR: /builds/Ubuntu2204igstk
+    BASE_DIR: /builds/Ubuntu2204
 
 build-ubuntu24:
   extends:
