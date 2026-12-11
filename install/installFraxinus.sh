@@ -17,9 +17,45 @@
 #
 # A user password is required for installing system packages.
 #
+# The script can be run again, e.g. to retry a step that failed.
+#
+# Optional environment variables (used by CI):
+#   FRAXINUS_SKIP_MODELS=1  Don't install the AI models and their Python environments
+#                           (Raidionics, TotalSegmentator)
+#   FRAXINUS_SKIP_SWAP=1    Don't set up swap space
+#
 ##########################################################################################################
 
 set -e
+
+# ---------------------------------------------------------------------------
+# Warnings from the optional steps, repeated in the summary at the end
+# ---------------------------------------------------------------------------
+WARNINGS=()
+add_warning() {
+    echo "WARNING: $1"
+    WARNINGS+=("$1")
+}
+
+# ---------------------------------------------------------------------------
+# Run an optional step: a failure gives a warning in the summary instead of
+# stopping the install, so it can't prevent the steps after it.
+# The step runs in a subshell with errexit on. A function called as
+# "step || add_warning" would instead run with errexit off, and continue
+# after its first failing command.
+# ---------------------------------------------------------------------------
+run_optional() {
+    local warning="$1"
+    shift
+    local result
+    set +e
+    ( set -e; "$@" )
+    result=$?
+    set -e
+    if [ "$result" -ne 0 ]; then
+        add_warning "$warning"
+    fi
+}
 
 # ---------------------------------------------------------------------------
 # Retry a download a few times before giving up -- a single transient
@@ -55,10 +91,10 @@ echo "Detected Ubuntu version: $UBUNTU_VERSION"
 
 # Ubuntu 22.04+ ships a suitable Python natively. 20.04 is no longer supported:
 # its python3 (3.8) is too old, and the deadsnakes PPA no longer publishes the
-# python3.10 we used to install from there (CustusX#51).
+# python3.10 we used to install from there.
 case "$UBUNTU_VERSION" in
     20.04)
-        echo "ERROR: Ubuntu 20.04 is no longer supported (CustusX#51). Please use Ubuntu 22.04 or 24.04."
+        echo "ERROR: Ubuntu 20.04 is no longer supported. Please use Ubuntu 22.04 or 24.04."
         exit 1
         ;;
     22.04) OS="Ubuntu2204" ;;
@@ -78,9 +114,17 @@ PYTHON_CMD="python3"
 # package (see gp_resolved_file_type_override() in CMake/cxInstallUtilities.cmake)
 # since it must match the system's own OpenGL/driver stack, so it has to come
 # from the system instead.
+#
+# libpcre2-16-0, libdouble-conversion3, libmd4c0 and libxkbcommon-x11-0: the
+# package bundles Ubuntu's own Qt libraries, but not the libraries they
+# depend on from Ubuntu's library folder (CMake treats those as system
+# libraries). An Ubuntu desktop has most of them, but not these, which only
+# Qt uses (libxkbcommon-x11-0: the Qt xcb platform plugin). Without libmd4c0
+# Fraxinus doesn't start on Ubuntu 22.04 and 24.04. The check
+# after the unpacking below lists any other that is missing.
 # ---------------------------------------------------------------------------
 sudo apt-get -y update
-sudo apt-get -y install libglew-dev libpcre2-16-0 libdouble-conversion3 git wget unzip
+sudo apt-get -y install libglew-dev libpcre2-16-0 libdouble-conversion3 libmd4c0 libxkbcommon-x11-0 git wget unzip
 
 sudo apt-get -y install python3-venv
 
@@ -167,111 +211,44 @@ rm -rf Fraxinus_temp
 cd ~/Fraxinus/Fraxinus
 
 # ---------------------------------------------------------------------------
-# Install Elastix (shared across the Fraxinus family, like the virtual
-# environments/models below)
+# Check that every library the installed files need can be found
+#
+# ldd on bin/Fraxinus alone misses what the Qt plugins need, so every *.so*
+# is checked. The folders of the bundled libraries are put on the library
+# path, as Fraxinus has them at runtime: plugins have no RPATH to them. A
+# missing library is listed in missing_libraries.txt, which CI checks, and
+# the install continues.
 # ---------------------------------------------------------------------------
-ELASTIX_VERSION="5.3.0"
-if command -v elastix > /dev/null 2>&1; then
-    echo "Elastix is already installed, skipping."
-else
-    echo "Installing Elastix $ELASTIX_VERSION..."
-    mkdir -p ~/Fraxinus
-    cd ~/Fraxinus
-    # -O with the exact expected filename: without it, a retry after a
-    # network blip interrupts the first attempt won't overwrite the partial
-    # file wget already wrote -- wget instead saves the successful retry as
-    # "...zip.1", download_with_retry reports success, and the unzip line
-    # below then fails against the missing/empty original, aborting the
-    # whole install under set -e (the opposite of what this retry is for).
-    download_with_retry -O "elastix-${ELASTIX_VERSION}-ubuntu.zip" "https://github.com/SuperElastix/elastix/releases/download/${ELASTIX_VERSION}/elastix-${ELASTIX_VERSION}-ubuntu.zip"
-    unzip -o "elastix-${ELASTIX_VERSION}-ubuntu.zip" -d elastix
-    chmod +x elastix/bin/elastix elastix/bin/transformix
-    cp elastix/lib/libANNlib* elastix/bin/ 2>/dev/null || true
-    rm "elastix-${ELASTIX_VERSION}-ubuntu.zip"
-    echo '' >> ~/.bashrc
-    echo '# Path to Elastix installation' >> ~/.bashrc
-    echo 'export PATH=$HOME/Fraxinus/elastix/bin:$PATH' >> ~/.bashrc
-    echo 'export LD_LIBRARY_PATH=$HOME/Fraxinus/elastix/lib:$LD_LIBRARY_PATH' >> ~/.bashrc
-    source ~/.bashrc
-    cd ~/Fraxinus/Fraxinus
-fi
-
-# ---------------------------------------------------------------------------
-# Download Raidionics AI models (shared across the Fraxinus family)
-# ---------------------------------------------------------------------------
-RAIDIONICS_MODELS_URL="https://github.com/raidionics/Raidionics-models/releases/download/v1.3.0-rc/"
-RAIDIONICS_MODELS=(
-    "Raidionics-CT_Airways-v13.zip"
-    "Raidionics-CT_Lungs-v13.zip"
-    "Raidionics-CT_LymphNodes-v13.zip"
-    "Raidionics-CT_MediumOrgansMediastinum-v13.zip"
-    "Raidionics-CT_PulmSystHeart-v13.zip"
-    "Raidionics-CT_SmallOrgansMediastinum-v13.zip"
-    "Raidionics-CT_Tumor-v13.zip"
-)
-
-mkdir -p ~/Fraxinus/models/raidionics_models
-cd ~/Fraxinus/models/raidionics_models/
-
-for MODEL in "${RAIDIONICS_MODELS[@]}"; do
-    echo "Downloading $MODEL..."
-    if download_with_retry -N "${RAIDIONICS_MODELS_URL}${MODEL}"; then
-        unzip -o "$MODEL"
-    else
-        echo "WARNING: Failed to download $MODEL."
+check_bundled_libraries() {
+    local install_dir="$1"
+    local report="$install_dir/missing_libraries.txt"
+    local library_path missing
+    library_path=$(find "$install_dir" -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd:)
+    missing=$( { echo "$install_dir/bin/Fraxinus"; find "$install_dir" -type f -name '*.so*'; } | while read -r file; do
+        LD_LIBRARY_PATH="$library_path" ldd "$file" 2>/dev/null \
+            | awk -v needed_by="${file#"$install_dir"/}" '/=> not found/ {print $1 "\t" needed_by}'
+    done | sort -u)
+    rm -f "$report"
+    if [ -z "$missing" ]; then
+        echo "All libraries Fraxinus needs were found."
+        return 0
     fi
-done
-
-# ---------------------------------------------------------------------------
-# Create virtual Python environments (shared across the Fraxinus family)
-# ---------------------------------------------------------------------------
-mkdir -p ~/Fraxinus/virtualEnvironments
-cd ~/Fraxinus/virtualEnvironments
-
-echo "Creating Raidionics virtual environment..."
-rm -rf raidionicsVenv
-$PYTHON_CMD -m venv raidionicsVenv
-source raidionicsVenv/bin/activate
-pip install --upgrade pip
-pip install "git+https://github.com/dbouget/raidionics-rads-lib.git@v1.2.0"
-deactivate
-
-# TotalSegmentator, with the weights for the lung tasks. The script comes from
-# CustusX, so the script filters and all installers use the same versions. A
-# venv that already has them is kept.
-TOTALSEG_SCRIPT="$HOME/Fraxinus/Fraxinus/config/filter_scripts/cxCreateTotalSegmentatorVenv.sh"
-# Exit code 3: installed, but some weights are missing. Repeated in the summary at the end
-TOTALSEG_ARGS=("$HOME/Fraxinus/virtualEnvironments/TotalSegmentator/venv" total total_fast lung_vessels lung_nodules)
-TOTALSEG_WARNING=""
-TOTALSEG_RESULT=0
-if [ ! -f "$TOTALSEG_SCRIPT" ]; then
-    TOTALSEG_WARNING="TotalSegmentator is not installed: $TOTALSEG_SCRIPT is missing."
-else
-    bash "$TOTALSEG_SCRIPT" "${TOTALSEG_ARGS[@]}" || TOTALSEG_RESULT=$?
-fi
-if [ "$TOTALSEG_RESULT" -eq 3 ]; then
-    TOTALSEG_WARNING="Some TotalSegmentator weights could not be downloaded (see the warnings above). The segmentation filters then need internet the first time they run. To download only them, with internet, run: bash $TOTALSEG_SCRIPT ${TOTALSEG_ARGS[*]}"
-elif [ "$TOTALSEG_RESULT" -ne 0 ]; then
-    TOTALSEG_WARNING="TotalSegmentator could not be installed, so its segmentation filters can't be used. Run this script again to retry."
-fi
-if [ -n "$TOTALSEG_WARNING" ]; then
-    echo "WARNING: $TOTALSEG_WARNING"
-fi
-
-# ---------------------------------------------------------------------------
-# Add swap space for AI inference (if not already configured)
-# ---------------------------------------------------------------------------
-if ! grep -q '/swapfile swap swap defaults' /etc/fstab; then
-    echo "Adding 10 GB swap space for AI inference..."
-    sudo fallocate -l 10G /swapfile
-    sudo chmod 600 /swapfile
-    sudo mkswap /swapfile
-    sudo swapon /swapfile
-    echo '/swapfile swap swap defaults 0 0' | sudo tee -a /etc/fstab
-fi
+    echo "$missing" > "$report"
+    echo ""
+    echo "These libraries are missing, and Fraxinus or some of its parts may not start:"
+    echo "$missing" | awk -F'\t' '{n[$1]++; if (n[$1] == 1) f[$1] = $2} END {for (l in n) printf "  %s (needed by %s%s)\n", l, f[l], (n[l] > 1 ? " and " (n[l] - 1) " more" : "")}' | sort
+    echo "Install the Ubuntu packages that contain them, and tell the Fraxinus developers."
+    echo "The full list is in $report"
+    echo ""
+    add_warning "Some libraries Fraxinus needs are missing, see $report"
+}
+check_bundled_libraries "$HOME/Fraxinus/Fraxinus"
 
 # ---------------------------------------------------------------------------
 # Install desktop launcher
+#
+# Before the optional steps below, so a failure in one of those (e.g. a model
+# download, or the swap) can't leave Fraxinus without a shortcut.
 #
 # xdg-user-dirs localizes the Desktop folder's name (e.g. ~/Skrivebord on a
 # Norwegian install), so ~/Desktop doesn't reliably exist -- ask xdg-user-dir
@@ -329,11 +306,209 @@ EOF
     gio set "$DESKTOP_DIR/Fraxinus_Patients.desktop" metadata::trusted true 2>/dev/null || true
 fi
 
+# ---------------------------------------------------------------------------
+# Optional steps: a failure gives a warning in the summary at the end, and the
+# install continues.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Install Elastix (shared across the Fraxinus family, like the virtual
+# environments/models below)
+# ---------------------------------------------------------------------------
+ELASTIX_VERSION="5.3.0"
+install_elastix() {
+    if command -v elastix > /dev/null 2>&1 || [ -x ~/Fraxinus/elastix/bin/elastix ]; then
+        echo "Elastix is already installed, skipping."
+        return 0
+    fi
+    echo "Installing Elastix $ELASTIX_VERSION..."
+    mkdir -p ~/Fraxinus
+    cd ~/Fraxinus
+    # -O with the exact expected filename: without it, a retry after a
+    # network blip interrupts the first attempt won't overwrite the partial
+    # file wget already wrote -- wget instead saves the successful retry as
+    # "...zip.1", download_with_retry reports success, and the unzip line
+    # below then fails against the missing/empty original.
+    download_with_retry -O "elastix-${ELASTIX_VERSION}-ubuntu.zip" "https://github.com/SuperElastix/elastix/releases/download/${ELASTIX_VERSION}/elastix-${ELASTIX_VERSION}-ubuntu.zip"
+    unzip -o "elastix-${ELASTIX_VERSION}-ubuntu.zip" -d elastix
+    chmod +x elastix/bin/elastix elastix/bin/transformix
+    cp elastix/lib/libANNlib* elastix/bin/ 2>/dev/null || true
+    rm "elastix-${ELASTIX_VERSION}-ubuntu.zip"
+    # Not twice in .bashrc when the script is run again
+    if ! grep -qF 'Fraxinus/elastix/bin' ~/.bashrc 2>/dev/null; then
+        {
+            echo ''
+            echo '# Path to Elastix installation'
+            echo 'export PATH=$HOME/Fraxinus/elastix/bin:$PATH'
+            echo 'export LD_LIBRARY_PATH=$HOME/Fraxinus/elastix/lib:$LD_LIBRARY_PATH'
+        } >> ~/.bashrc
+    fi
+}
+run_optional "Elastix could not be installed, so the registrations that use it can't be run. Run this script again to retry." install_elastix
+
+if [ "$FRAXINUS_SKIP_MODELS" = "1" ]; then
+    echo "FRAXINUS_SKIP_MODELS=1: skipping the AI models and their Python environments."
+else
+
+# ---------------------------------------------------------------------------
+# Download Raidionics AI models (shared across the Fraxinus family)
+# ---------------------------------------------------------------------------
+RAIDIONICS_MODELS_URL="https://github.com/raidionics/Raidionics-models/releases/download/v1.3.0-rc/"
+RAIDIONICS_MODELS=(
+    "Raidionics-CT_Airways-v13.zip"
+    "Raidionics-CT_Lungs-v13.zip"
+    "Raidionics-CT_LymphNodes-v13.zip"
+    "Raidionics-CT_MediumOrgansMediastinum-v13.zip"
+    "Raidionics-CT_PulmSystHeart-v13.zip"
+    "Raidionics-CT_SmallOrgansMediastinum-v13.zip"
+    "Raidionics-CT_Tumor-v13.zip"
+)
+
+mkdir -p ~/Fraxinus/models/raidionics_models
+
+download_raidionics_model() {
+    cd ~/Fraxinus/models/raidionics_models/
+    echo "Downloading $1..."
+    download_with_retry -N "${RAIDIONICS_MODELS_URL}$1"
+    unzip -o "$1"
+}
+for MODEL in "${RAIDIONICS_MODELS[@]}"; do
+    run_optional "The Raidionics model $MODEL could not be installed. Run this script again to retry." download_raidionics_model "$MODEL"
+done
+
+# ---------------------------------------------------------------------------
+# Create virtual Python environments (shared across the Fraxinus family)
+# ---------------------------------------------------------------------------
+mkdir -p ~/Fraxinus/virtualEnvironments
+
+create_raidionics_venv() {
+    cd ~/Fraxinus/virtualEnvironments
+    echo "Creating Raidionics virtual environment..."
+    rm -rf raidionicsVenv
+    $PYTHON_CMD -m venv raidionicsVenv
+    raidionicsVenv/bin/pip install --upgrade pip
+    raidionicsVenv/bin/pip install "git+https://github.com/dbouget/raidionics-rads-lib.git@v1.2.0"
+}
+run_optional "The Raidionics Python environment could not be installed, so the Raidionics segmentations can't be run. Run this script again to retry." create_raidionics_venv
+
+# TotalSegmentator, with the weights for the lung tasks. The script comes from
+# CustusX, so the script filters and all installers use the same versions. A
+# venv that already has them is kept.
+TOTALSEG_SCRIPT="$HOME/Fraxinus/Fraxinus/config/filter_scripts/cxCreateTotalSegmentatorVenv.sh"
+# Exit code 3: installed, but some weights are missing. Repeated in the summary at the end
+TOTALSEG_ARGS=("$HOME/Fraxinus/virtualEnvironments/TotalSegmentator/venv" total total_fast lung_vessels lung_nodules)
+TOTALSEG_WARNING=""
+TOTALSEG_RESULT=0
+if [ ! -f "$TOTALSEG_SCRIPT" ]; then
+    TOTALSEG_WARNING="TotalSegmentator is not installed: $TOTALSEG_SCRIPT is missing."
+else
+    bash "$TOTALSEG_SCRIPT" "${TOTALSEG_ARGS[@]}" || TOTALSEG_RESULT=$?
+fi
+if [ "$TOTALSEG_RESULT" -eq 3 ]; then
+    TOTALSEG_WARNING="Some TotalSegmentator weights could not be downloaded (see the warnings above). The segmentation filters then need internet the first time they run. To download only them, with internet, run: bash $TOTALSEG_SCRIPT ${TOTALSEG_ARGS[*]}"
+elif [ "$TOTALSEG_RESULT" -ne 0 ]; then
+    TOTALSEG_WARNING="TotalSegmentator could not be installed, so its segmentation filters can't be used. Run this script again to retry."
+fi
+if [ -n "$TOTALSEG_WARNING" ]; then
+    add_warning "$TOTALSEG_WARNING"
+fi
+
+fi # FRAXINUS_SKIP_MODELS
+
+# ---------------------------------------------------------------------------
+# Swap space for AI inference: at least 10 GB.
+#
+# Existing swap is detected with swapon, not by a line in /etc/fstab: Ubuntu's
+# own 2 GB /swapfile has the line "/swapfile none swap sw 0 0", which the old
+# check didn't match, so it ran fallocate on the active /swapfile, which
+# failed with "Text file busy" and stopped the install.
+# Ubuntu's /swapfile is resized to 10 GB, with swapoff first: fallocate and
+# mkswap must never run on an active swap file. A swap partition, or another
+# swap file, gets /swapfile added. /etc/fstab gets a /swapfile line only if it
+# has none.
+# ---------------------------------------------------------------------------
+SWAP_SIZE_GB=10
+setup_swap() {
+    local gib=$((1024 * 1024 * 1024))
+    local target=$((SWAP_SIZE_GB * gib))
+    local active
+    active=$(swapon --show=SIZE --bytes --noheadings 2>/dev/null | awk '{s += $1} END {print s + 0}')
+    # A 10 GB swap file is shown as slightly smaller (its header page)
+    if [ "$active" -ge $((target - gib)) ]; then
+        echo "Swap space is already $((active / gib)) GB, skipping."
+        return 0
+    fi
+
+    local swapfile_active=false created=false existing_size=0
+    if swapon --show=NAME --noheadings 2>/dev/null | grep -qx /swapfile; then
+        swapfile_active=true
+    fi
+    if [ -e /swapfile ]; then
+        existing_size=$(stat -c %s /swapfile)
+        if [ "$swapfile_active" = false ] && ! sudo swaplabel /swapfile > /dev/null 2>&1; then
+            echo "/swapfile exists, but is not a swap file: not changing it."
+            return 1
+        fi
+    else
+        created=true
+    fi
+
+    local available
+    available=$(df --output=avail -B1 / | tail -1)
+    if [ "$available" -lt $((target - existing_size + 2 * gib)) ]; then
+        echo "Not enough free disk space for a ${SWAP_SIZE_GB} GB swap file."
+        return 1
+    fi
+
+    echo "Setting up ${SWAP_SIZE_GB} GB swap space in /swapfile for AI inference..."
+    if [ "$swapfile_active" = true ] && ! sudo swapoff /swapfile; then
+        echo "Could not turn off /swapfile to resize it (not enough free memory?)."
+        return 1
+    fi
+    # dd if the filesystem can't fallocate
+    if ! sudo fallocate -l "${SWAP_SIZE_GB}G" /swapfile \
+        && ! sudo dd if=/dev/zero of=/swapfile bs=1M count=$((SWAP_SIZE_GB * 1024)) status=none; then
+        echo "Could not make /swapfile ${SWAP_SIZE_GB} GB."
+        restore_swapfile "$created" "$existing_size"
+        return 1
+    fi
+    sudo chmod 600 /swapfile
+    if ! sudo mkswap /swapfile || ! sudo swapon /swapfile; then
+        echo "Could not turn on /swapfile."
+        restore_swapfile "$created" "$existing_size"
+        return 1
+    fi
+    if ! awk '$1 == "/swapfile" {found = 1} END {exit !found}' /etc/fstab; then
+        echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab > /dev/null
+    fi
+    echo "Swap space is now $(( $(swapon --show=SIZE --bytes --noheadings | awk '{s += $1} END {print s + 0}') / gib )) GB."
+}
+# After a failed resize: remove a /swapfile this script created, or turn the
+# old one on again, at its old size if possible
+restore_swapfile() {
+    if [ "$1" = true ]; then
+        sudo rm -f /swapfile
+        return 0
+    fi
+    sudo truncate -s "$2" /swapfile 2>/dev/null || true
+    sudo chmod 600 /swapfile
+    sudo mkswap /swapfile > /dev/null && sudo swapon /swapfile \
+        || echo "Could not turn /swapfile on again. It is turned on at the next restart."
+}
+
+if [ "$FRAXINUS_SKIP_SWAP" = "1" ]; then
+    echo "FRAXINUS_SKIP_SWAP=1: skipping the swap space."
+else
+    run_optional "The swap space could not be set to ${SWAP_SIZE_GB} GB (see the message above), so large AI segmentations may run out of memory." setup_swap
+fi
+
 echo ""
 echo "---------- Fraxinus installation complete ----------"
 echo "Launch Fraxinus from the desktop shortcut or run:"
 echo "  cd $HOME/Fraxinus/Fraxinus/bin && ./Fraxinus"
-if [ -n "$TOTALSEG_WARNING" ]; then
+if [ ${#WARNINGS[@]} -gt 0 ]; then
     echo ""
-    echo "WARNING: $TOTALSEG_WARNING"
+    for WARNING in "${WARNINGS[@]}"; do
+        echo "WARNING: $WARNING"
+    done
 fi

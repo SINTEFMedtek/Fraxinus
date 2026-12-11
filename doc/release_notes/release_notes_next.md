@@ -27,6 +27,7 @@ _Changes since v26.09. The version (v26.11 or v26.12) is not decided yet: rename
 
 | Key | Summary | Release Note |
 |---|---|---|
+| [Fraxinus#57](https://gitlab.sintef.no/custusx/fraxinus/-/issues/57) | Install on Ubuntu 22.04 | The install script installs `libmd4c0`, without which Fraxinus didn't start on Ubuntu 22.04 and 24.04, and lists any other missing library. An existing swap file, such as Ubuntu's own 2 GB one, no longer stops the install: it is enlarged to 10 GB. The desktop shortcut is created even if an optional step, such as a model download or the swap, fails, and those failures are listed at the end. |
 | [CustusX#30](https://gitlab.sintef.no/custusx/custusx/-/issues/30) | Tracking on Ubuntu 24.04 | Tracking hardware (NDI) now works in the open-source Fraxinus build on Ubuntu 24.04. |
 | [CustusX#60](https://gitlab.sintef.no/custusx/custusx/-/issues/60) | Airway branch generations | Small spurs and loose fragments in the airway centerline no longer become extra branches and generations. Route to target, the virtual bronchoscopy, lung lobe marking and the bronchoscopy registration use the cleaned branch tree, so branch numbers and generations can differ from earlier versions for the same patient. |
 | [Fraxinus#52](https://gitlab.sintef.no/custusx/fraxinus/-/issues/52) | Crash after a profile change | Entering the virtual bronchoscopy after changing profile no longer crashes Fraxinus. |
