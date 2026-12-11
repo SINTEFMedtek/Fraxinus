@@ -116,6 +116,21 @@ test-ubuntu24:
   variables:
     OS: Ubuntu2404
 
+# The upgrade script (public/upgrade.sh, 20.04 -> 22.04): shellcheck, and the
+# unit tests of how it decides the next step. Quick, needs no build.
+upgrade-script-test:
+  stage: test
+  image: ubuntu:22.04
+  needs: []
+  script:
+    - apt-get update && apt-get install -y shellcheck
+    - shellcheck public/upgrade.sh install/test/test_upgrade_state.sh
+    - bash install/test/test_upgrade_state.sh
+  rules:
+    - changes:
+        - public/upgrade.sh
+        - install/test/test_upgrade_state.sh
+
 # Fraxinus#57: install a release tarball with install/installFraxinus.sh in a
 # clean Ubuntu container, as a user would, and fail if a library Fraxinus needs
 # is missing. The build images can't catch this: they have every development
