@@ -785,8 +785,11 @@ curl -fsSL https://gitlab.sintef.no/custusx/fraxinus/-/releases/permalink/latest
 	// index.html#installation etc. opens that tab (used by upgrade.html)
 	(function() {
 		var name = location.hash.substring(1);
+		// Only a known tab name reaches the selector (a " in the hash would break it)
+		if (!name || !document.getElementById('tab-' + name))
+			return;
 		var link = document.querySelector('#nav a[onclick*="\'' + name + '\'"]');
-		if (name && document.getElementById('tab-' + name) && link)
+		if (link)
 			showTab(name, link);
 	})();
 

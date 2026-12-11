@@ -193,9 +193,10 @@ fact_prepared() {
 }
 
 # yes when this script installed Fraxinus on the Ubuntu version running now,
-# and the installation still looks complete
+# and it is still there. Not verify_fraxinus: installing again doesn't fix
+# what it finds, it would only download several GB again.
 fact_installed() {
-    if [ "$(state_get installed)" = "$1" ] && verify_fraxinus > /dev/null 2>&1; then echo yes; else echo no; fi
+    if [ "$(state_get installed)" = "$1" ] && [ -x "$HOME/Fraxinus/Fraxinus/bin/Fraxinus" ]; then echo yes; else echo no; fi
 }
 
 gather_facts() {
@@ -318,7 +319,7 @@ wait_for_package_manager() {
 # ---------------------------------------------------------------------------
 phase_unsupported() {
     fail "This computer runs Ubuntu $F_VERSION." \
-        "This script only works on Ubuntu 20.04 and 22.04."
+        "This script only works on Ubuntu 20.04, 22.04 and 24.04."
 }
 
 phase_prepare() {
@@ -352,6 +353,9 @@ make_room_in_boot() {
 
     if ! boot_has_room; then
         remove_old_kernels
+        if ! boot_has_room && ! running_kernel_is_newest; then
+            phase_reboot "The computer must restart before old Linux kernels can be removed to make room in /boot."
+        fi
         boot_has_room || fail "There is not enough free space in /boot for the upgrade:" \
             "$(boot_space_text)" \
             "Do not start the upgrade yourself."
@@ -373,19 +377,24 @@ boot_needed_mb() {
 
 # "The upgrade needs a total of 1330 M free space on disk '/boot'." -> 1330
 boot_mb_asked_by_upgrader() {
-    sudo sh -c 'cat "$1"/*.log' sh "$DIST_UPGRADE_LOGS" 2>/dev/null \
+    sudo sh -c 'cat "$1"/*.log "$1"/screenlog.0' sh "$DIST_UPGRADE_LOGS" 2>/dev/null \
         | grep -o "needs a total of [0-9.,]* \?[kMG]B\? free space on disk '/boot'" | tail -1 \
         | awk '{n = $5; gsub(",", "", n); u = $6; if (u ~ /^G/) n *= 1000; else if (u ~ /^k/) n /= 1000; if (n > 0) printf "%d\n", n + 20}'
 }
 boot_has_room() { [ "$(free_mb /boot)" -ge "$(boot_needed_mb)" ]; }
 boot_space_text() { echo "free $(free_mb /boot) MB, needed about $(boot_needed_mb) MB"; }
 
+running_kernel_is_newest() {
+    local newest
+    newest=$(find /boot -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' | sed 's/^vmlinuz-//' | sort -V | tail -1)
+    [ "$(uname -r)" = "$newest" ]
+}
+
 # Keep only the running kernel, and only when it is the newest one
 remove_old_kernels() {
-    local running newest old
+    local running old
     running=$(uname -r)
-    newest=$(find /boot -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' | sed 's/^vmlinuz-//' | sort -V | tail -1)
-    [ "$running" = "$newest" ] || return 0
+    running_kernel_is_newest || return 0
     old=$(dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-[0-9]*' 'linux-modules-[0-9]*' 'linux-modules-extra-[0-9]*' 'linux-headers-[0-9]*' 2>/dev/null \
         | awk '/install ok installed/ {print $1}' | grep -v -- "$running" | grep -v -- "${running%-generic}\$" || true)
     [ -n "$old" ] || return 0
@@ -417,6 +426,7 @@ phase_release_upgrade() {
         say "Installing new updates for Ubuntu 20.04 first."
         long_step_warning
         apt_get full-upgrade || fail "Could not install the updates."
+        progress_made
         return 0   # They may need a restart first
     fi
 
@@ -470,6 +480,7 @@ phase_release_upgrade() {
         state_set boot_needed_mb "$asked"
         make_room_in_boot   # Stops with a message if it can't make enough room
         say "There is enough room in /boot now. Starting the upgrade again."
+        progress_made
         return 0
     fi
     fail "The upgrade to Ubuntu 22.04 did not finish." \
@@ -584,8 +595,9 @@ phase_install() {
         || fail "The Fraxinus installer stopped with an error (see the text above)."
     rm -rf "$dir"
 
-    verify_fraxinus || fail "Fraxinus was installed, but the check after it found a problem (see above)."
     state_set installed "$F_VERSION"
+    verify_fraxinus || fail "Fraxinus was installed, but the check after it found a problem (see above)." \
+        "Fraxinus may not start. Running the line again does not install it again."
 }
 
 # Every library Fraxinus needs is found, and the desktop shortcut exists
@@ -618,6 +630,20 @@ phase_done() {
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+# Stops a run that makes no progress: the same step a third time in a row
+# (unless the step called progress_made), or more than MAX_ROUNDS steps
+ROUND_LAST=""
+ROUND_REPEATS=0
+ROUNDS=0
+MAX_ROUNDS=12
+next_round() {
+    ROUNDS=$((ROUNDS + 1))
+    if [ "$1" = "$ROUND_LAST" ]; then ROUND_REPEATS=$((ROUND_REPEATS + 1)); else ROUND_REPEATS=0; fi
+    ROUND_LAST=$1
+    [ "$ROUND_REPEATS" -lt 2 ] && [ "$ROUNDS" -le "$MAX_ROUNDS" ]
+}
+progress_made() { ROUND_LAST=""; }
+
 setup_logging() {
     mkdir -p "$LOG_DIR" || { echo "Could not make the folder $LOG_DIR"; exit 1; }
     LOG="$LOG_DIR/upgrade_$(date +%Y-%m-%d_%H%M%S).log"
@@ -646,7 +672,7 @@ main() {
     keep_awake
     preflight
 
-    local phase last="" repeats=0
+    local phase
     while true; do
         gather_facts
         phase=$(decide_phase)
@@ -654,13 +680,7 @@ main() {
         [ "$F_DRIVER_OK" = yes ] && state_clear driver_install_boot
         say "" "Ubuntu $F_VERSION, Secure Boot $F_SB, driver key $F_MOK, NVIDIA GPU $F_GPU," \
             "driver works $F_DRIVER_OK, prepared $F_PREPARED, Fraxinus installed $F_INSTALLED -> $phase" >> "$LOG"
-        if [ "$phase" = "$last" ]; then
-            repeats=$((repeats + 1))
-            [ "$repeats" -ge 2 ] && fail "The script did the step '$phase' several times without success."
-        else
-            repeats=0
-        fi
-        last=$phase
+        next_round "$phase" || fail "The script did the step '$phase' several times without success."
         case "$phase" in
             unsupported) phase_unsupported ;;
             mok-import) phase_mok_import ;;

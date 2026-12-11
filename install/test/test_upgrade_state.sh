@@ -73,8 +73,8 @@ check "18.04 is not supported" unsupported "$(phase_for F_VERSION=18.04)"
 check "unknown version" unsupported "$(phase_for F_VERSION=unknown)"
 check "20.04, nothing done" prepare "$(phase_for)"
 check "20.04, prepared, restart needed" reboot "$(phase_for F_PREPARED=yes F_REBOOT=yes)"
-check "20.04, prepared" release-upgrade "$(phase_for F_PREPARED=yes)"
-check "20.04, no NVIDIA driver needed before the upgrade" release-upgrade "$(phase_for F_PREPARED=yes F_DRIVER_OK=no)"
+check "20.04, prepared: upgrade first, also when the NVIDIA driver doesn't work" release-upgrade \
+    "$(phase_for F_PREPARED=yes)"
 check "Secure Boot, key not enrolled, never imported" mok-import "$(phase_for F_MOK=missing)"
 check "Secure Boot, key imported in this boot but not pending" mok-import \
     "$(phase_for F_MOK=missing F_IMPORT_BOOT=boot2)"
@@ -124,14 +124,38 @@ check "nouveau loaded" no "$(MOCK_LSMOD=nouveau MOCK_NVIDIA_SMI=0 fact_nvidia_ok
 check "Fraxinus not installed by the script" no "$(fact_installed 22.04)"
 state_set installed 20.04
 check "Installed on 20.04 is not installed on 22.04" no "$(fact_installed 22.04)"
+state_set installed 22.04
+check "Installed, but Fraxinus removed since" no "$(HOME="$TMP/home" fact_installed 22.04)"
+mkdir -p "$TMP/home/Fraxinus/Fraxinus/bin"
+mock_fraxinus="$TMP/home/Fraxinus/Fraxinus/bin/Fraxinus"
+touch "$mock_fraxinus" && chmod +x "$mock_fraxinus"
+check "Installed, also when verify_fraxinus finds a problem" yes "$(HOME="$TMP/home" fact_installed 22.04)"
 rm -rf "$STATE_DIR"
+
+# next_round: stops a run that makes no progress
+rounds() {   # rounds <phase or "progress"> ...: the phase where next_round stops, or "ok"
+    ROUND_LAST="" ROUND_REPEATS=0 ROUNDS=0
+    local phase
+    for phase in "$@"; do
+        if [ "$phase" = progress ]; then progress_made; continue; fi
+        next_round "$phase" || { echo "$phase"; return; }
+    done
+    echo ok
+}
+check "Two different steps" ok "$(rounds prepare release-upgrade)"
+check "The same step twice" ok "$(rounds release-upgrade release-upgrade)"
+check "The same step a third time" release-upgrade "$(rounds release-upgrade release-upgrade release-upgrade)"
+check "The same step again after progress" ok \
+    "$(rounds release-upgrade progress release-upgrade progress release-upgrade)"
+check "Too many steps, even with progress" release-upgrade \
+    "$(rounds $(for i in $(seq 13); do echo release-upgrade progress; done))"
 
 # do-release-upgrade's own /boot number
 mkdir -p "$DIST_UPGRADE_LOGS"
 echo "2026-12-01 10:00:00,000 ERROR Not enough free disk space" > "$DIST_UPGRADE_LOGS/main.log"
 echo "The upgrade needs a total of 1330 M free space on disk '/boot'. Please free at least an additional 640 M of disk space on '/boot'." >> "$DIST_UPGRADE_LOGS/main.log"
 check "/boot space asked by do-release-upgrade" 1350 "$(boot_mb_asked_by_upgrader)"
-echo "The upgrade needs a total of 1.4 G free space on disk '/boot'." > "$DIST_UPGRADE_LOGS/screenlog.0.log"
+echo "The upgrade needs a total of 1.4 G free space on disk '/boot'." > "$DIST_UPGRADE_LOGS/screenlog.0"
 check "/boot space in G" 1420 "$(boot_mb_asked_by_upgrader)"
 rm -rf "$DIST_UPGRADE_LOGS"
 check "No /boot complaint" "" "$(boot_mb_asked_by_upgrader)"
