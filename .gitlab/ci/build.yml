@@ -24,7 +24,7 @@
     # Remove old installer
     - rm -f Fraxinus*.tar.gz
     - cpack
-    # The file Fraxinus*.tar.gz should now be in CX/build_Release, and html_pure and html_dev in CX/build_Release/doc
+    # The file Fraxinus*.tar.gz should now be in $BUILD_DIR, and html_pure and html_dev in $BUILD_DIR/doc
     - cd $CI_PROJECT_DIR
     - mkdir -p $OS/package_artefacts
     - cp -R $BUILD_DIR/Fraxinus*.tar.gz $OS/package_artefacts/
@@ -41,7 +41,7 @@
 .remove-retired-folders:
   script:
     - |
-      for d in /builds/Fraxinus/Ubuntu2004* /builds/Ubuntu2004igstk /builds/Ubuntu2204igstk; do
+      for d in /builds/Fraxinus/Ubuntu2004* /builds/Fraxinus/Ubuntu2*/CX /builds/Ubuntu2004igstk /builds/Ubuntu2204igstk; do
         if [ -d "$d" ] && [ -z "$(find "$d" -mmin -20160 -print -quit 2>/dev/null)" ]; then
           echo "Removing retired build folder $d (unchanged for 14 days)"
           rm -rf "$d"
