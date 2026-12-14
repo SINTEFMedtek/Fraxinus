@@ -256,11 +256,23 @@ decide_phase() {
 # ---------------------------------------------------------------------------
 # Checks on every run
 # ---------------------------------------------------------------------------
+# Tries a few times: on 20.04 the first lookup of a new host name can fail
+# at once, and wget doesn't retry a failed lookup. Errors go to the log only.
+can_reach() {
+    local url=$1 host attempt
+    host=${url#*://}; host=${host%%/*}
+    for attempt in 1 2 3; do
+        wget -nv --spider --timeout=20 --tries=2 "$url" >> "$LOG" 2>&1 && return 0
+        say "Could not reach $url (attempt $attempt): $(getent hosts "$host" || echo "the name $host was not found")" >> "$LOG"
+        [ "$attempt" -lt 3 ] && sleep 5
+    done
+    return 1
+}
+
 preflight() {
     title "Checking the computer"
 
-    if ! wget -q --spider --timeout=20 http://archive.ubuntu.com/ubuntu/ \
-        || ! wget -q --spider --timeout=20 https://gitlab.sintef.no/; then
+    if ! can_reach http://archive.ubuntu.com/ubuntu/ || ! can_reach https://gitlab.sintef.no/; then
         fail "The computer cannot reach the internet." \
             "Connect it to the internet (a cable is best) and run the same line again."
     fi
