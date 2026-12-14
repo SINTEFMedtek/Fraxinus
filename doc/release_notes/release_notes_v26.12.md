@@ -2,6 +2,8 @@
 
 _Changes since v26.09_
 
+The virtual bronchoscopy looks more like a real bronchoscopy, with cartilage rings, blood vessels and darker distant airways. Fraxinus laptops on Ubuntu 20.04 can be upgraded to Ubuntu 22.04 with a guided script.
+
 ## New Features
 
 | Key | Summary | Release Note |
