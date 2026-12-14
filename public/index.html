@@ -672,6 +672,14 @@
 			tested and verified as thoroughly as the Ubuntu builds.
 		</p>
 
+		<p class="tip">
+			<strong>Is your Fraxinus laptop still on Ubuntu 20.04?</strong> The new version of Fraxinus
+			needs Ubuntu 22.04 or newer. Follow
+			<a href="upgrade.html">Upgrading a Fraxinus laptop from Ubuntu 20.04</a>: a script upgrades
+			Ubuntu and installs Fraxinus for you. The page also shows how to see which Ubuntu version
+			you have.
+		</p>
+
 		<h3>Ubuntu (22.04 and 24.04)</h3>
 		<p>
 			On Ubuntu, Fraxinus is installed with <code>installFraxinus.sh</code>, a single installer
@@ -773,6 +781,17 @@ curl -fsSL https://gitlab.sintef.no/custusx/fraxinus/-/releases/permalink/latest
 		document.getElementById('tab-' + name).classList.add('active');
 		link.classList.add('active');
 	}
+
+	// index.html#installation etc. opens that tab (used by upgrade.html)
+	(function() {
+		var name = location.hash.substring(1);
+		// Only a known tab name reaches the selector (a " in the hash would break it)
+		if (!name || !document.getElementById('tab-' + name))
+			return;
+		var link = document.querySelector('#nav a[onclick*="\'' + name + '\'"]');
+		if (link)
+			showTab(name, link);
+	})();
 
 	function copyText(text) {
 		if (navigator.clipboard && window.isSecureContext)
